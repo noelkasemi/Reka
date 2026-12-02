@@ -2,7 +2,7 @@
 // Business details are fixed in this design on purpose: the CMS has no fields for them.
 import {contrast,luminance,fit,lighten} from './mode.js';
 import {BRANDS,MARTINI,waHref as brandWaHref,orderURL as brandOrderURL,listURL as brandListURL,generalURL as brandGeneralURL,pageLink} from './brand.js';
-import {cleanSize,orderParts,propertyText} from './properties.js';
+import {cleanSize,orderParts,propertyText,allCodes,codeFor,orderVars,choiceParams} from './properties.js';
 
 // The fixed details and the message wording live in brand.js (shared with the other designs and the CMS); this file re-exports what the Martini design uses.
 export {MARTINI};
@@ -49,7 +49,7 @@ export function martiniTokens(theme){
 // Hero picks: products starred in the CMS first, topped up with the others, at most n.
 export const spotlightOf=(products,n=5)=>[...products.filter(product=>product.featured),...products.filter(product=>!product.featured)].slice(0,n);
 export const fold=text=>String(text??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
-const haystack=product=>fold([product.name,product.code,product.category,product.description,product.note,...(product.variants||[]),...(product.colors||[]),propertyText(product)].filter(Boolean).join(' '));
+const haystack=product=>fold([product.name,...allCodes(product),product.category,product.description,product.note,...(product.variants||[]),...(product.colors||[]),propertyText(product)].filter(Boolean).join(' '));
 // Visible products in the category whose text contains every word of the query (plain substring, never a RegExp); highest priority first, otherwise catalogue order.
 export function searchProducts(products,{query,category}){
  const words=fold(query).split(/\s+/).filter(Boolean);
@@ -71,9 +71,9 @@ const GENERIC_NOTE=/^sipas katalogut$/i;
 export {cleanSize};   // one definition for every design (properties.js)
 export const noteOf=product=>GENERIC_NOTE.test(product.note||'')?'':(product.note||'');
 export const waHref=text=>brandWaHref(BRANDS.martini,text);
-export const orderLine=(product,selection)=>[product.name,product.code?'Kodi: '+product.code:'',noteOf(product),cleanSize(selection?.variant||''),selection?.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
-export const orderURL=(product,selection)=>brandOrderURL(BRANDS.martini,orderLine(product,selection),pageLink(product));
-export const listURL=items=>brandListURL(BRANDS.martini,items.map(({product,selection})=>({text:orderLine(product,selection),link:pageLink(product)})));
+export const orderLine=(product,selection)=>[product.name,codeFor(product,selection)?'Kodi: '+codeFor(product,selection):'',noteOf(product),cleanSize(selection?.variant||''),selection?.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
+export const orderURL=(product,selection)=>brandOrderURL(BRANDS.martini,orderLine(product,selection),pageLink(product,choiceParams(product,selection)),orderVars(product,selection,{note:noteOf(product)}));
+export const listURL=items=>brandListURL(BRANDS.martini,items.map(({product,selection})=>({text:orderLine(product,selection),link:pageLink(product,choiceParams(product,selection))})));
 export const generalURL=()=>brandGeneralURL(BRANDS.martini);
 
 // ---- saved list (Lista ime): the browser's storage may be blocked or hold junk, so reading never throws ----
