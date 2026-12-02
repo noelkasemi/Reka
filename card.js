@@ -3,7 +3,7 @@ import {element,imageURL} from './theme.js';
 import {BRANDS,waHref as brandWaHref,orderURL as brandOrderURL,pageLink} from './brand.js';
 import {priceOf,formatPrice} from './price.js';
 import {customCardVars} from './customcard.js';
-import {cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,hasPopupChoices,priceFor,hasOptionPrices} from './properties.js';
+import {cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,hasPopupChoices,priceFor,hasOptionPrices,cardKey,visibleValues,imagesOf} from './properties.js';
 import {itemOf,trackLink} from './track.js';
 export {cleanSize,initialSelection};   // the size/selection rules live in properties.js (shared with the server and the CMS)
 
@@ -56,27 +56,56 @@ export function priceSync(product,selection,{prefix='price',badgeClass='sale-bad
 const fits=new ResizeObserver(entries=>{for(const {target} of entries)target.classList.toggle('is-scroll',target.scrollWidth>target.clientWidth+1)});
 
 // One row of chips for a property (key: "variants" | "colors" | "p:<name>"; see properties.js).
-function options(label,values,selection,key,fallback,onChange,{compact=false}={}){
+function options(product,label,values,selection,key,fallback,onChange,{compact=false}={}){
  const box=element('div','','opt'),list=element('div','','chips');
  if(!compact)box.append(element('span',label,'opt-label'));
  box.append(list);
  if(!values.length){list.append(element('span',fallback,'chip static'));return box}
- list.setAttribute('role','radiogroup');list.setAttribute('aria-label',label);
+ box.dataset.prop=key;list.setAttribute('role','radiogroup');list.setAttribute('aria-label',label);
  for(const value of values){
-  const chip=element('button',value,'chip');chip.type='button';chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(value===selectedOf(selection,key)));
-  chip.onclick=()=>{pickOption(selection,key,value);for(const item of list.children)item.setAttribute('aria-checked',String(item===chip));onChange?.()};
+  const chip=element('button',value,'chip');chip.type='button';chip.dataset.val=value;chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(value===selectedOf(selection,key)));
+  chip.onclick=()=>{pickOption(selection,key,value,product);onChange?.()};   // onChange redraws every chip row (aria-checked, and the values the rules offer)
   list.append(chip);
  }
  fits.observe(list);return box;
 }
 
-// Card (compact): one quiet row of size chips, so every card stays the same height and easy to scan.
-// Sheet (full): labelled sizes + colors + every custom property.
+// Shows only the values the selected options offer (the product's rules), marks the selected ones, and hides a property that offers nothing.
+// Everything with data-prop (a chip row, or a <select> in the list) and its data-val chips/options inside root is brought in line with the selection.
+export function syncOptions(root,product,selection){
+ for(const box of root.querySelectorAll('[data-prop]')){
+  const key=box.dataset.prop,offered=visibleValues(product,selection,key),chosen=selectedOf(selection,key);
+  if(box.tagName==='SELECT'){for(const option of box.options){const on=offered.includes(option.value);option.hidden=!on;option.disabled=!on}box.value=chosen}
+  else for(const chip of box.querySelectorAll('[data-val]')){chip.hidden=!offered.includes(chip.dataset.val);chip.setAttribute('aria-checked',String(chip.dataset.val===chosen))}
+  box.hidden=!offered.length;
+ }
+}
+
+// Card (compact): one quiet row of chips (the sizes, or the property the owner put first), so every card stays the same height and easy to scan.
+// Sheet (full): every property in the owner's order (sizes, colors, custom properties).
 export function buildOptions(product,selection,onChange,{compact=false}={}){
- const box=element('div','','card-options');
- box.append(options('Përmasa',product.variants.map(cleanSize),selection,'variants','Standard',onChange,{compact}));
- if(!compact){for(const item of propertiesOf(product).filter(property=>property.key!=='variants'))box.append(options(item.name,item.values,selection,item.key,'',onChange))}
- return box;
+ const box=element('div','','card-options'),change=()=>{syncOptions(box,product,selection);onChange?.()},items=propertiesOf(product);
+ if(compact){const key=cardKey(product),item=items.find(property=>property.key===key);box.append(options(product,item?.name||'Përmasa',item?.values||[],selection,key,'Standard',change,{compact}))}
+ else{
+  if(!items.some(property=>property.key==='variants'))box.append(options(product,'Përmasa',[],selection,'variants','Standard',change));
+  for(const item of items)box.append(options(product,item.name,item.values,selection,item.key,'',change));
+ }
+ syncOptions(box,product,selection);return box;
+}
+
+// The small photos under a popup photo (the main photo first, then the extra ones); show(path) puts one on the big photo, strip.sync(path) marks the one now shown.
+// null when the product has only its main photo. The popup's photo box gets the class has-thumbs (room for the strip, see cards.css).
+export function thumbStrip(product,show){
+ const paths=imagesOf(product);if(paths.length<2)return null;
+ const strip=element('div','','pthumbs');strip.setAttribute('role','group');strip.setAttribute('aria-label','Fotot e produktit');
+ strip.sync=path=>paths.forEach((item,index)=>strip.children[index].classList.toggle('on',item===path));
+ paths.forEach((path,index)=>{
+  const button=element('button','','pthumb'),image=element('img');button.type='button';button.setAttribute('aria-label','Foto '+(index+1)+' nga '+paths.length);
+  image.src=imageURL(path);image.alt='';image.decoding='async';button.append(image);
+  button.onclick=event=>{event.stopPropagation();show(path);strip.sync(path)};strip.append(button);
+ });
+ for(const name of ['touchstart','touchend'])strip.addEventListener(name,event=>event.stopPropagation(),{passive:true});   // swiping the strip must not flip to the next product
+ strip.sync(paths[0]);return strip;
 }
 
 // Makes the browser fetch every option photo of a product (when its popup opens), so a click on a chip swaps the photo without a pause.

@@ -3,8 +3,8 @@
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,luminance,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {MARK_SVG,linkedProductId} from './brand.js';
-import {preloadPhotos,priceBlock,priceSync,saleBadge} from './card.js';
-import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts} from './properties.js';
+import {preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
+import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText} from './properties.js';
 import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {linkedCode,linkedProducts} from './links.js';
 import {playLink} from './linkfx.js';
@@ -214,15 +214,15 @@ export async function startMartini(catalog){
   dialog.addEventListener('click',event=>{if(event.target===dialog)close(dialog)});
   dialog.addEventListener('close',()=>{sync();const from=openers.get(dialog);openers.delete(dialog);if(from?.isConnected)from.focus()});   // focus goes back to what opened it
  }
- const choice=(values,selection,key,label,onChange)=>{
-  const box=E('div','m-opt',E('span','m-opt-label',label)),row=E('div','m-opt-row');row.setAttribute('role','radiogroup');row.setAttribute('aria-label',label);
-  for(const value of values){const chip=E('button','m-opt-chip',value);chip.type='button';chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(value===selectedOf(selection,key)));
-   chip.onclick=()=>{pickOption(selection,key,value);for(const item of row.children)item.setAttribute('aria-checked',String(item===chip));persist();onChange?.()};row.append(chip)}
+ const choice=(product,values,selection,key,label,onChange)=>{
+  const box=E('div','m-opt',E('span','m-opt-label',label)),row=E('div','m-opt-row');box.dataset.prop=key;row.setAttribute('role','radiogroup');row.setAttribute('aria-label',label);
+  for(const value of values){const chip=E('button','m-opt-chip',value);chip.type='button';chip.dataset.val=value;chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(value===selectedOf(selection,key)));
+   chip.onclick=()=>{pickOption(selection,key,value,product);persist();onChange?.()};row.append(chip)}   // onChange redraws the rows (selected chip, values the rules offer)
   // radio-group keys: arrows move the choice inside the group, and must not step to another product
   row.addEventListener('keydown',event=>{
    const forward=event.key==='ArrowRight'||event.key==='ArrowDown',back=event.key==='ArrowLeft'||event.key==='ArrowUp';
    if(!forward&&!back)return;
-   const chips=[...row.children],at=chips.indexOf(document.activeElement);if(at<0)return;
+   const chips=[...row.children].filter(chip=>!chip.hidden),at=chips.indexOf(document.activeElement);if(at<0)return;
    event.preventDefault();event.stopPropagation();
    const next=chips[(at+(forward?1:-1)+chips.length)%chips.length];next.focus();next.click();
   });
@@ -233,17 +233,21 @@ export async function startMartini(catalog){
  const step=delta=>{sheetIndex=(sheetIndex+delta+sheetList.length)%sheetList.length;renderSheet();(sheet.querySelector('.m-nav.'+(delta<0?'l':'r'))||sheet.querySelector('.m-x')).focus()};
  function renderSheet(){
   const product=sheetList[sheetIndex],selection=selectionOf(product);productEvent('view_item',product,selection);
-  const {rows,text}=splitDescription(product.description),variants=(product.variants||[]).map(cleanSize),colors=product.colors||[];
-  const specs=[...rows];
-  if(variants.length===1&&!rows.some(([label])=>label==='Përmasa'))specs.push(['Përmasa',variants[0]]);
-  if(colors.length===1&&!rows.some(([label])=>label==='Ngjyra'))specs.push(['Ngjyra',colors[0]]);
-  const custom=propertiesOf(product).filter(item=>item.key.startsWith('p:'));
-  for(const item of custom)if(item.values.length===1&&!rows.some(([label])=>label===item.name))specs.push([item.name,item.values[0]]);   // a custom property with one value is a spec line, like a single size or colour
+  const variants=(product.variants||[]).map(cleanSize),colors=product.colors||[],custom=propertiesOf(product).filter(item=>item.key.startsWith('p:'));
+  const readText=()=>{   // the description (an option can have its own) split into spec lines and text
+   const {rows,text}=splitDescription(descriptionFor(product,selection)),specs=[...rows];
+   if(variants.length===1&&!rows.some(([label])=>label==='Përmasa'))specs.push(['Përmasa',variants[0]]);
+   if(colors.length===1&&!rows.some(([label])=>label==='Ngjyra'))specs.push(['Ngjyra',colors[0]]);
+   for(const item of custom)if(item.values.length===1&&!rows.some(([label])=>label===item.name))specs.push([item.name,item.values[0]]);   // a custom property with one value is a spec line, like a single size or colour
+   return {text,specs};
+  };
+  const first=readText();
   const photo=E('div','m-sh-ph'),closeBtn=E('button','m-x','×');closeBtn.type='button';closeBtn.setAttribute('aria-label','Mbyll');closeBtn.onclick=()=>close(sheet);
   let shown=photoOf(product,selection),image=null;   // the photo of the selected option, else the main photo (properties.js)
   if(shown){image=new Image();image.alt=product.name;image.src=imageURL(shown);image.onerror=()=>{if(shown!==product.image){shown=product.image;image.src=imageURL(shown)}};photo.append(image)}else{photo.classList.add('empty');photo.dataset.initial=(product.category||product.name||'?')[0]}   // an option photo that cannot load shows the main photo
-  const showPhoto=()=>{const next=photoOf(product,selection);if(image&&next&&next!==shown){shown=next;image.src=imageURL(next)}};preloadPhotos(product);
+  const showPhoto=()=>{const next=photoOf(product,selection);if(image&&next&&next!==shown){shown=next;image.src=imageURL(next)}strip?.sync(next)};preloadPhotos(product);
   photo.append(closeBtn);
+  const strip=image?thumbStrip(product,path=>{shown=path;image.src=imageURL(path)}):null;if(strip){photo.classList.add('has-thumbs');photo.append(strip)}   // the extra photos of the product
   const prices=priceSync(product,selection,{prefix:'m-price',badgeClass:'m-sale',placePrice:row=>anchor.after(row),placeBadge:badge=>photo.append(badge)});if(prices.badge)photo.append(prices.badge);
   if(sheetList.length>1){
    for(const [delta,label,path] of [[-1,'Para','<path d="m14 6-6 6 6 6"/>'],[1,'Pas','<path d="m10 6 6 6-6 6"/>']]){const button=E('button','m-nav '+(delta<0?'l':'r'),svg(path));button.type='button';button.setAttribute('aria-label',label);button.onclick=event=>{event.stopPropagation();step(delta)};photo.append(button)}
@@ -254,17 +258,16 @@ export async function startMartini(catalog){
   photo.addEventListener('touchend',event=>{const dx=event.changedTouches[0].clientX-x0,dy=event.changedTouches[0].clientY-y0;if(sheetList.length>1&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)});
   const name=E('h2','m-sh-name',product.name);name.id='m-sh-name';
   const body=E('div','m-sh-body',E('p','m-cat',product.category),name);
-  const note=noteOf(product);if(note&&!specs.some(([,value])=>value===note))body.append(E('p','m-sh-note',note));
+  const note=noteOf(product);if(note&&!first.specs.some(([,value])=>value===note))body.append(E('p','m-sh-note',note));
   const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
   if(prices.row)body.append(prices.row);
-  if(specs.length){const dl=E('dl','m-specs');for(const [label,value] of specs)dl.append(E('div','',E('dt','',label),E('dd','',value)));body.append(dl)}
-  if(text)body.append(E('p','m-desc',text));
+  const textNodes=({specs,text})=>{const nodes=[];if(specs.length){const dl=E('dl','m-specs');for(const [label,value] of specs)dl.append(E('div','',E('dt','',label),E('dd','',value)));nodes.push(dl)}if(text)nodes.push(E('p','m-desc',text));return nodes};
+  const textHost=hasRuleText(product)?E('div','m-info'):body;if(textHost!==body)body.append(textHost);textHost.append(...textNodes(first));   // redrawn when an option has its own description
   const order=E('a','m-btn mint',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[itemOf(product,selection)]}));
   const update=()=>{order.href=orderURL(product,selection);order.setAttribute('aria-label','Porosit '+orderLine(product,selection)+' në WhatsApp')};update();
-  const changed=()=>{update();showPhoto();prices.refresh()};
-  if(variants.length>1)body.append(choice(variants,selection,'variants','Përmasa',changed));
-  if(colors.length>1)body.append(choice(colors,selection,'colors','Ngjyra',changed));
-  for(const item of custom)if(item.values.length>1)body.append(choice(item.values,selection,item.key,item.name,changed));
+  const changed=()=>{update();showPhoto();prices.refresh();syncOptions(body,product,selection);if(textHost!==body)textHost.replaceChildren(...textNodes(readText()))};
+  for(const item of propertiesOf(product))if(item.values.length>1)body.append(choice(product,item.values,selection,item.key,item.name,changed));   // in the owner's order (sizes, colours, custom by default)
+  syncOptions(body,product,selection);
   const save=E('button','m-btn ghost m-save',svg(ICON.heart),E('span','','Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
   body.append(E('div','m-acts',order,save));
   sheet.setAttribute('aria-labelledby','m-sh-name');sheet.removeAttribute('aria-label');
@@ -283,9 +286,9 @@ export async function startMartini(catalog){
   for(const product of items){
    const selection=selectionOf(product),thumb=E('span','m-item-img'),info=E('div','',E('strong','',product.name)),variants=(product.variants||[]).map(cleanSize),colors=product.colors||[];
    const thumbSource=photoOf(product,selection);let thumbImg=null;if(thumbSource){thumbImg=new Image();thumbImg.alt='';thumbImg.src=imageURL(thumbSource);thumb.append(thumbImg)}
-   const pick=(values,key,label)=>{const select=element('select');select.setAttribute('aria-label',label+' për '+product.name);for(const value of values)select.append(new Option(value,value));select.value=selectedOf(selection,key);select.onchange=()=>{pickOption(selection,key,select.value);const next=photoOf(product,selection);if(thumbImg&&next)thumbImg.src=imageURL(next);persist();refreshSend()};return select};
+   const pick=(values,key,label)=>{const select=element('select');select.dataset.prop=key;select.setAttribute('aria-label',label+' për '+product.name);for(const value of values)select.append(new Option(value,value));select.value=selectedOf(selection,key);select.onchange=()=>{pickOption(selection,key,select.value,product);const next=photoOf(product,selection);if(thumbImg&&next)thumbImg.src=imageURL(next);syncOptions(info,product,selection);persist();refreshSend()};return select};
    const pickers=propertiesOf(product).filter(item=>item.values.length>1);
-   if(pickers.length){const controls=E('div','m-sel');for(const item of pickers)controls.append(pick(item.values,item.key,item.name));info.append(controls)}
+   if(pickers.length){const controls=E('div','m-sel');for(const item of pickers)controls.append(pick(item.values,item.key,item.name));info.append(controls);syncOptions(controls,product,selection)}
    else info.append(E('span','m-sub',[noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ')||product.category));
    const remove=E('button','m-rm','×');remove.type='button';remove.setAttribute('aria-label','Hiq '+product.name);
    remove.onclick=()=>{toggleSave(product);renderDrawer();(drawer.querySelector('.m-rm')||drawer.querySelector('.m-x')).focus()};
