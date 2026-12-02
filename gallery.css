@@ -272,3 +272,15 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
 .link-halo{position:absolute;z-index:10;pointer-events:none;border-radius:20px;--ring:var(--gAccent);--ring-glow:color-mix(in srgb,var(--gAccent) 45%,transparent);animation:link-ring 3s ease-out both}
 @keyframes link-ring{0%,100%{box-shadow:0 0 0 0 transparent}8%,41%,75%{box-shadow:0 0 0 4px var(--ring),0 0 24px 6px var(--ring-glow)}25%,58%{box-shadow:0 0 0 2px var(--ring),0 0 8px 0 var(--ring-glow)}92%{box-shadow:0 0 0 0 transparent}}
 @media(prefers-reduced-motion:reduce){.link-halo{animation:none;box-shadow:0 0 0 3px var(--ring),0 0 16px 3px var(--ring-glow)}}
+
+/* Links between properties: values (and whole properties) that the selected options do not offer are hidden (card.js syncOptions). */
+[data-val][hidden],[data-prop][hidden]{display:none!important}
+/* The extra photos of a product: a small strip over the bottom of the popup photo (card.js thumbStrip). */
+.has-thumbs{padding-bottom:62px!important}   /* room for the strip under the photo */
+.pthumbs{position:absolute;left:10px;right:10px;bottom:8px;z-index:2;display:flex;gap:6px;justify-content:center;overflow-x:auto;padding:2px;scrollbar-width:none}
+.pthumbs::-webkit-scrollbar{display:none}
+.g-sheet-tile .pthumbs,.m-sh-ph .pthumbs{left:84px;justify-content:flex-end}   /* the "1 / 12" pill sits bottom left in Galeri and Martini */
+.pthumb{flex:none;width:40px;height:40px;padding:2px;border:2px solid #0000002b;border-radius:9px;background:#fff;cursor:pointer;opacity:.78;transition:opacity .15s,border-color .15s}
+.pthumb:hover,.pthumb:focus-visible{opacity:1}
+.pthumb.on{border-color:#1b3326;opacity:1}
+.pthumb img{display:block;width:100%;height:100%;object-fit:contain}

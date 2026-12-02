@@ -2,8 +2,8 @@
 // so everything the CMS edits keeps working. Restaurants get the light "Atelier" skin, bars the dark "Nocturne" skin; the palette is editable.
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {categoryNames,cleanSize,noteOf,initialSelection,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge} from './card.js';
-import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts} from './properties.js';
+import {categoryNames,cleanSize,noteOf,initialSelection,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
+import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText} from './properties.js';
 import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId} from './brand.js';
 import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {linkedCode,linkedProducts} from './links.js';
@@ -197,10 +197,10 @@ export async function startGallery(catalog,mode){
   fab.classList.toggle('on',list.length>0&&!sheet.open&&!drawer.open);
   const saveBtn=sheet.querySelector('.g-save');if(saveBtn){const saved=list.includes(sheetList[sheetIndex]?.id);saveBtn.setAttribute('aria-pressed',String(saved));saveBtn.lastChild.textContent=saved?' E ruajtur':' Ruaj në listë'}
  }
- const choice=(values,selection,key,label,onChange)=>{
-  const box=E('div','g-opt',E('span','g-opt-label',label)),row=E('div','g-chips');row.setAttribute('role','radiogroup');row.setAttribute('aria-label',label);
-  for(const value of values){const chip=E('button','g-opt-chip',value);chip.type='button';chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(value===selectedOf(selection,key)));
-   chip.onclick=()=>{pickOption(selection,key,value);for(const item of row.children)item.setAttribute('aria-checked',String(item===chip));persist();onChange?.()};row.append(chip)}
+ const choice=(product,values,selection,key,label,onChange)=>{
+  const box=E('div','g-opt',E('span','g-opt-label',label)),row=E('div','g-chips');box.dataset.prop=key;row.setAttribute('role','radiogroup');row.setAttribute('aria-label',label);
+  for(const value of values){const chip=E('button','g-opt-chip',value);chip.type='button';chip.dataset.val=value;chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(value===selectedOf(selection,key)));
+   chip.onclick=()=>{pickOption(selection,key,value,product);persist();onChange?.()};row.append(chip)}   // onChange redraws the rows (selected chip, values the rules offer)
   box.append(row);return box;
  };
 
@@ -216,8 +216,9 @@ export async function startGallery(catalog,mode){
   const closeBtn=E('button','g-x',svg(ICON.close));closeBtn.type='button';closeBtn.setAttribute('aria-label','Mbyll');closeBtn.onclick=()=>close(sheet);
   let shown=imageURL(photoOf(product,selection));const image=element('img');image.src=shown;image.alt=product.name;
   image.onerror=()=>{const main=imageURL(product.image);if(shown!==main){shown=main;image.src=main}};   // an option photo that cannot load shows the main photo
-  const showPhoto=()=>{const next=imageURL(photoOf(product,selection));if(next!==shown){shown=next;image.src=next}};preloadPhotos(product);
+  const showPhoto=()=>{const next=imageURL(photoOf(product,selection));if(next!==shown){shown=next;image.src=next}strip?.sync(photoOf(product,selection))};preloadPhotos(product);
   const tile=E('div','g-sheet-tile',image,closeBtn);
+  const strip=thumbStrip(product,path=>{shown=imageURL(path);image.src=shown});if(strip){tile.classList.add('has-thumbs');tile.append(strip)}   // the extra photos of the product
   const prices=priceSync(product,selection,{prefix:'g-price',badgeClass:'g-sale',placePrice:row=>anchor.after(row),placeBadge:badge=>tile.append(badge)});if(prices.badge)tile.append(prices.badge);
   if(sheetList.length>1){for(const [delta,icon,label] of [[-1,ICON.left,'Para'],[1,ICON.right,'Pas']]){const b=E('button','g-nav '+(delta<0?'l':'r'),svg(icon));b.type='button';b.setAttribute('aria-label',label);b.onclick=event=>{event.stopPropagation();step(delta)};tile.append(b)}}
   tile.append(E('span','g-pos',(sheetIndex+1)+' / '+sheetList.length));
@@ -233,8 +234,11 @@ export async function startGallery(catalog,mode){
   if(noteOf(product))body.append(E('p','g-note',noteOf(product)));
   const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
   if(prices.row)body.append(prices.row);
-  if(product.description)body.append(E('p','g-desc',product.description));
-  for(const item of propertiesOf(product))body.append(choice(item.values,selection,item.key,item.name,()=>{update();showPhoto();prices.refresh()}));
+  const desc=product.description||hasRuleText(product)?E('p','g-desc',descriptionFor(product,selection)):null;   // an option can have its own description (a rule's text)
+  if(desc){desc.hidden=!desc.textContent;body.append(desc)}
+  const changed=()=>{update();showPhoto();prices.refresh();syncOptions(body,product,selection);if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}};
+  for(const item of propertiesOf(product))body.append(choice(product,item.values,selection,item.key,item.name,changed));
+  syncOptions(body,product,selection);
   body.append(E('div','g-actions',order,save));
   sheet.replaceChildren(E('div','g-sheet-in',E('span','g-grip'),tile,body));sync();
  }
@@ -247,9 +251,9 @@ export async function startGallery(catalog,mode){
   for(const product of items){
    const selection=selectionOf(product),row=E('div','g-item'),thumbImg=Object.assign(element('img'),{src:imageURL(photoOf(product,selection)),alt:''}),thumb=E('span','g-item-img',thumbImg);
    const info=E('div','g-item-info',E('strong','',product.name));
-   const pick=(values,key,label)=>{const select=element('select');select.setAttribute('aria-label',label+' për '+product.name);for(const value of values)select.append(new Option(value,value));select.value=selectedOf(selection,key);select.onchange=()=>{pickOption(selection,key,select.value);thumbImg.src=imageURL(photoOf(product,selection));persist();renderDrawerFoot()};return select};
+   const pick=(values,key,label)=>{const select=element('select');select.dataset.prop=key;select.setAttribute('aria-label',label+' për '+product.name);for(const value of values)select.append(new Option(value,value));select.value=selectedOf(selection,key);select.onchange=()=>{pickOption(selection,key,select.value,product);thumbImg.src=imageURL(photoOf(product,selection));syncOptions(info,product,selection);persist();renderDrawerFoot()};return select};
    const pickers=propertiesOf(product).filter(item=>item.values.length>1);
-   if(pickers.length){const controls=E('div','g-item-sel');for(const item of pickers)controls.append(pick(item.values,item.key,item.name));info.append(controls)}
+   if(pickers.length){const controls=E('div','g-item-sel');for(const item of pickers)controls.append(pick(item.values,item.key,item.name));info.append(controls);syncOptions(controls,product,selection)}
    else info.append(E('span','g-sub',[noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ')||product.category));
    const remove=E('button','g-rm','×');remove.type='button';remove.setAttribute('aria-label','Hiq '+product.name);remove.onclick=()=>{toggleSave(product);renderDrawer()};
    row.append(thumb,info,remove);rows.append(row);
