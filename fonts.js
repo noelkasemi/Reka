@@ -37,6 +37,8 @@ export function fontsHref({heading,body}={}){
  const specs=[...new Set([heading,body].map(fontByName).filter(Boolean))].map(font=>font.spec);
  return specs.length?'https://fonts.googleapis.com/css2?family='+specs.join('&family=')+'&display=swap':'';
 }
+// The same for any list of font names (the per-text fonts of pagetext.js).
+export const fontsHrefOf=names=>{const specs=[...new Set(names.map(fontByName).filter(Boolean).map(font=>font.spec))];return specs.length?'https://fonts.googleapis.com/css2?family='+specs.join('&family=')+'&display=swap':''};
 // The CSS variables the designs read (--font-heading, --font-body), only for the chosen fonts.
 export function fontVars({heading,body}={}){
  const vars={};

@@ -11,7 +11,7 @@ const later=ms=>new Promise(done=>setTimeout(done,ms));
 const saved=()=>{try{return localStorage.getItem(KEY)!=='off'}catch{return true}};
 const remember=on=>{try{localStorage.setItem(KEY,on?'on':'off')}catch{}};
 // The box colour is the catalogue's own button colour; a very light one falls back to a deep red so the lid and ribbon stay visible.
-const accentOf=hex=>{const m=/^#?([\da-f]{6})$/i.exec(hex||'');if(!m)return '#8a1f3a';const n=parseInt(m[1],16);return (.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255>.72?'#8a1f3a':'#'+m[1]};
+const accentOf=(hex,own)=>{const m=/^#?([\da-f]{6})$/i.exec(hex||'');if(!m)return '#8a1f3a';const n=parseInt(m[1],16);return !own&&(.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255>.72?'#8a1f3a':'#'+m[1]};
 
 // Garland: a pine swag between anchors (a red bow on every anchor), four fairy lights on each swag and one ornament (ball or star) hanging from its middle.
 const LAMPS=['#ffd76a','#ff8a8a','#8be0b0','#8cc8ff'],BALLS=['#d62f45','#e9b43c','#4a86d8','#d62f45','#2f9d6e'];
@@ -20,18 +20,18 @@ function garland(root){
  for(const header of root.querySelectorAll(HEADERS)){
   header.querySelector(':scope>.xm-garland')?.remove();
   if(getComputedStyle(header).position==='static')header.style.position='relative';
-  const width=Math.round(header.clientWidth||innerWidth),parts=Math.max(2,Math.round(width/150)),seg=width/parts,top=4,sag=16,at=t=>top+4*sag*t*(1-t);
+  const width=Math.round(header.clientWidth||innerWidth),k=width<700?.66:1,parts=Math.max(2,Math.round(width/(150*k))),seg=width/parts,top=4,sag=Math.round(16*k),at=t=>top+4*sag*t*(1-t);
   let rope=`M0 ${top}`,lamps='',hang='',bows='',n=0;
   for(let i=0;i<parts;i++){
    rope+=`Q${((i+.5)*seg).toFixed(1)} ${top+2*sag} ${((i+1)*seg).toFixed(1)} ${top}`;
-   for(const t of [1/6,1/3,2/3,5/6]){const c=LAMPS[n%4],x=((i+t)*seg).toFixed(1),y=(at(t)+3).toFixed(1);lamps+=`<g class="xm-b" style="--d:${(n++*.43%2.6).toFixed(2)}s"><circle cx="${x}" cy="${y}" r="6.5" fill="${c}" opacity=".3"/><circle cx="${x}" cy="${y}" r="2.8" fill="${c}"/></g>`}
+   for(const t of [1/6,1/3,2/3,5/6]){const c=LAMPS[n%4],x=((i+t)*seg).toFixed(1),y=(at(t)+3).toFixed(1);lamps+=`<g class="xm-b" style="--d:${(n++*.43%2.6).toFixed(2)}s"><circle cx="${x}" cy="${y}" r="${(6.5*k).toFixed(1)}" fill="${c}" opacity=".3"/><circle cx="${x}" cy="${y}" r="${(2.8*k).toFixed(1)}" fill="${c}"/></g>`}
    const len=9+(i%2)*5,x=((i+.5)*seg).toFixed(1);
-   hang+=`<g transform="translate(${x} ${top+sag})"><g class="xm-sw" style="--d:-${(i*.7%3).toFixed(1)}s"><path d="M0 0V${len}" stroke="#c9b27a" stroke-width="1"/>`+(i%3===2
+   hang+=`<g transform="translate(${x} ${top+sag}) scale(${k})"><g class="xm-sw" style="--d:-${(i*.7%3).toFixed(1)}s"><path d="M0 0V${len}" stroke="#c9b27a" stroke-width="1"/>`+(i%3===2
     ?`<path transform="translate(0 ${len+8})" d="${STAR}" fill="#f4c542" stroke="#d99a1e" stroke-width=".8"/>`
     :`<rect x="-2.6" y="${len}" width="5.2" height="3.2" rx="1" fill="#d9a21b"/><circle cy="${len+10}" r="7" fill="${BALLS[i%5]}"/><path d="M-4 ${len+7}a5 5 0 0 1 4-3" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" fill="none" stroke-linecap="round"/>`)+'</g></g>';
   }
-  for(let i=0;i<=parts;i++)bows+=`<g transform="translate(${(i*seg).toFixed(1)} ${top})"><path d="M0 0C-9-8-14 1-5 3 0 4 0 0 0 0zM0 0C9-8 14 1 5 3 0 4 0 0 0 0z" fill="#d62f45"/><circle r="2.3" fill="#f4c542"/></g>`;
-  header.insertAdjacentHTML('beforeend',`<div class="xm-garland" aria-hidden="true"><svg width="${width}" height="62" viewBox="0 0 ${width} 62"><path class="xm-rope" d="${rope}"/><path class="xm-needles" d="${rope}"/>${lamps}${hang}${bows}</svg></div>`);
+  for(let i=0;i<=parts;i++)bows+=`<g transform="translate(${(i*seg).toFixed(1)} ${top}) scale(${k})"><path d="M0 0C-9-8-14 1-5 3 0 4 0 0 0 0zM0 0C9-8 14 1 5 3 0 4 0 0 0 0z" fill="#d62f45"/><circle r="2.3" fill="#f4c542"/></g>`;
+  header.insertAdjacentHTML('beforeend',`<div class="xm-garland" aria-hidden="true"><svg width="${width}" height="${Math.round(62*k)}" viewBox="0 0 ${width} ${Math.round(62*k)}"><path class="xm-rope" d="${rope}"/><path class="xm-needles" d="${rope}"/>${lamps}${hang}${bows}</svg></div>`);
  }
 }
 function hat(root){
@@ -61,10 +61,17 @@ function burst(card,count=10){
  clearTimeout(host.__burst);host.__burst=setTimeout(()=>host.querySelector('.xm-burst')?.remove(),1200);
 }
 let last=null,armed=false;
-// The product window grows out of the box: it flies from the card to its place (the window is a <dialog>; the Web Animations API plays over its own opening).
+// The product window slides out of the opened box. LID = how long the lid takes to open before the window starts; FLY = how long the window takes to arrive.
+// A sheet may place itself with its own transform and slide-in (Galeri: translate(-50%,-50%), a bottom sheet on phones). So its own slide-in is finished first
+// and this animation only uses the separate translate / scale properties, which add to the sheet's transform instead of replacing it.
+const LID=560,FLY=780;
 function fly(dialog,card){
- const a=card.getBoundingClientRect();
- dialog.animate([{transform:`translate(${a.left+a.width/2-innerWidth/2}px,${a.top+a.height*.2-innerHeight*.55}px) scale(.16)`,opacity:0},{opacity:1,offset:.3},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:560,easing:'cubic-bezier(.2,.9,.25,1.1)'});
+ for(const run of dialog.getAnimations()){try{run.finish()}catch{}}
+ const a=card.getBoundingClientRect(),b=dialog.getBoundingClientRect();
+ const dx=Math.round(a.left+a.width/2-(b.left+b.width/2)),dy=Math.round(a.top+a.height*.15-(b.top+b.height/2));
+ dialog.animate([{translate:`${dx}px ${dy}px`,scale:.14,opacity:0},{opacity:1,offset:.25},{translate:'0 0',scale:1,opacity:1}],{duration:FLY,easing:'cubic-bezier(.22,.9,.28,1.06)'});
+ try{dialog.animate([{opacity:0},{opacity:1}],{duration:FLY*.7,pseudoElement:'::backdrop'})}catch{}
+ card.__dlg=dialog;dialog.addEventListener('close',()=>card.classList.remove('xm-opening'),{once:true});
 }
 function arm(){
  if(armed)return;armed=true;
@@ -82,13 +89,13 @@ function arm(){
   const card=event.target.closest?.(CARDS);
   if(!card||card.closest('dialog')||!card.querySelector(':scope>.xm-gift'))return;
   last={card,at:performance.now()};
-  card.classList.add('xm-opening');burst(card,14);setTimeout(()=>card.classList.remove('xm-opening'),1600);
+  card.classList.add('xm-opening');burst(card,14);setTimeout(()=>{if(!card.__dlg?.open)card.classList.remove('xm-opening')},LID+FLY+1500);
   if(event.target.closest('button,a,input,select,textarea,label')||reduced()||!event.isTrusted)return;
   event.stopImmediatePropagation();event.preventDefault();
   const target=event.target,again=new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,clientX:event.clientX,clientY:event.clientY});again.__xm=true;
-  setTimeout(()=>(target.isConnected?target:card).dispatchEvent(again),340);
+  setTimeout(()=>(target.isConnected?target:card).dispatchEvent(again),LID);
  },true);
- new MutationObserver(list=>{for(const change of list){const dialog=change.target;if(dialog.tagName==='DIALOG'&&dialog.open&&last&&performance.now()-last.at<2500&&!reduced()){const card=last.card;last=null;fly(dialog,card)}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+ new MutationObserver(list=>{for(const change of list){const dialog=change.target;if(dialog.tagName==='DIALOG'&&dialog.open&&last&&performance.now()-last.at<LID+2500&&!reduced()){const card=last.card;last=null;fly(dialog,card)}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 }
 const watchers=new WeakMap();
 function gifts(root){
@@ -147,19 +154,23 @@ function snowing(host,{snow,button,fixed}){
 
 // Decorates one root (the page, or a preview stage). Safe to call again after the root was redrawn.
 // accent = the catalogue's button colour (the colour of the boxes); gifts/ground are for customer pages and the Design preview, not the CMS itself.
-export async function dress(root,{snow=true,button=false,fixed=false,hats=true,accent,box=true,scene=false}={}){
+export async function dress(root,{snow=true,button=false,fixed=false,hats=true,accent,own=false,ribbon,box=true,scene=false}={}){
  await css();
- (root===document?document.documentElement:root).style.setProperty('--xm',accentOf(accent));
+ const target=root===document?document.documentElement:root;
+ target.style.setProperty('--xm',accentOf(accent,own));ribbon&&/^#[0-9a-f]{6}$/i.test(ribbon)?target.style.setProperty('--xm-rib',ribbon):target.style.removeProperty('--xm-rib');
  garland(root);if(hats)hat(root);
  if(box)gifts(root);if(scene)ground();
  snowing(fixed?document.body:root,{snow,button,fixed});
 }
 
 // Whole page: the pages (cms:false) also switch the card styling on with data-holiday; the CMS only gets the garland, snow and its button.
-export async function startXmas({cms=false,snow=true,accent}={}){
+export async function startXmas({cms=false,snow=true,accent,own=false,ribbon}={}){
  if(!cms)document.documentElement.dataset.holiday='xmas';
  for(let tries=0;tries<24&&!document.querySelector(HEADERS);tries++)await later(250);
- await dress(document,{snow,button:true,fixed:true,hats:!cms,box:!cms,scene:!cms,accent});
+ await dress(document,{snow,button:true,fixed:true,hats:!cms,box:!cms,scene:!cms,accent,own,ribbon});
+ // the garland fades once the page scrolls, so it never covers the sticky category bar
+ const fade=()=>document.documentElement.toggleAttribute('data-xm-scrolled',scrollY>30);
+ addEventListener('scroll',fade,{passive:true});fade();
  let width=innerWidth,timer;
  addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(innerWidth!==width){width=innerWidth;garland(document)}},200)});
 }
