@@ -5,10 +5,13 @@
 // On a product (all optional):  properties: [{name, values:[text]}]
 //                               photos: {"variants":{"24 cm":path}, "colors":{"Red":path}, "p:<property name>":{"Steel":path}}
 //                               prices: {"variants":{"24 cm":{price,salePrice?}}, "colors":{...}, "p:<property name>":{...}}   (same keys as photos; price.js rules)
-// A selection (what the customer picked): {variant, color, props:{[name]:value}, recent:[property keys, last click first]}; saved lists may hold older ones without props/recent.
+//                               more: [path]   extra photos of the product itself (the main photo `image` is the featured one)
+//                               order: [key]   the owner's property priority: the popup lists them in this order and the compact card shows the first one
+//                               rules: [{key, value, only?:{key, values:[text]}, text?}]   "when key = value": offer only these values of another property, and/or show this description
+// A selection (what the customer picked):{variant, color, props:{[name]:value}, recent:[property keys, last click first]}; saved lists may hold older ones without props/recent.
 import {priceOf,MAX_PRICE} from './price.js';
 export const cleanSize=value=>String(value).replace(/^[Øø]\s*/,'').trim();
-export const LIMITS=Object.freeze({properties:8,name:40,values:40,value:100,photos:40,prices:100});
+export const LIMITS=Object.freeze({properties:8,name:40,values:40,value:100,photos:40,prices:100,more:8,rules:60,text:2000});
 const BUILTIN=new Set(['size','sizes','colour','color','colours','colors','permasa','ngjyra','permasat','ngjyrat']);
 const fold=text=>String(text).normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();
 const PHOTO=/^(assets\/(?:[\w-]+\/)*[\w.-]+|uploads\/[\w.-]+|https:\/\/(www\.)?reka\.al\/[^\s"<>]+)$/;   // same rule as the main photo (lib/products.mjs)
@@ -22,18 +25,47 @@ export function propertiesOf(product){
  if(sizes.length)list.push({key:'variants',name:'Përmasa',values:sizes});
  if(colors.length)list.push({key:'colors',name:'Ngjyra',values:[...colors]});
  for(const item of customOf(product)){const values=item.values.filter(value=>typeof value==='string'&&value);if(values.length)list.push({key:'p:'+item.name,name:item.name,values})}
- return list;
+ const order=Array.isArray(product?.order)?product.order:[];   // the owner's priority first; properties it does not name keep their default place after it
+ return [...order.map(key=>list.find(item=>item.key===key)),...list].filter((item,index,all)=>item&&all.indexOf(item)===index);
 }
-export const initialSelection=product=>({variant:cleanSize(product?.variants?.[0]||''),color:product?.colors?.[0]||'',props:Object.fromEntries(propertiesOf(product).filter(item=>item.key.startsWith('p:')).map(item=>[item.name,item.values[0]])),recent:[]});
+// The property the compact card shows: the first of the owner's order that exists, else the sizes (as always).
+export const cardKey=product=>(Array.isArray(product?.order)?product.order:[]).find(key=>propertiesOf(product).some(item=>item.key===key))||'variants';
+const rulesOf=product=>(Array.isArray(product?.rules)?product.rules:[]).filter(rule=>plain(rule)&&typeof rule.key==='string'&&typeof rule.value==='string');
+const onlyOf=rule=>plain(rule.only)&&typeof rule.only.key==='string'&&Array.isArray(rule.only.values)?rule.only:null;
+const setValue=(selection,key,value)=>{if(key==='variants')selection.variant=value;else if(key==='colors')selection.color=value;else{selection.props=selection.props||{};selection.props[key.slice(2)]=value}};
+// The values of a property that the selected options offer: all of them, unless a rule that matches the selection limits them.
+export function visibleValues(product,selection,key){
+ let values=propertiesOf(product).find(item=>item.key===key)?.values||[];
+ for(const rule of rulesOf(product)){const only=onlyOf(rule);if(only&&only.key===key&&selectedOf(selection,rule.key)===rule.value)values=values.filter(value=>only.values.includes(value))}
+ return values;
+}
+// After a pick (keep = the property just picked): every other property whose selected value is no longer offered moves to the first offered one ('' when none is offered).
+// A few passes, so a chain of rules settles; rules that point at each other cannot loop for ever.
+export function settle(product,selection,keep=''){
+ const keys=propertiesOf(product).map(item=>item.key);
+ for(let pass=0;pass<4;pass++){
+  let changed=false;
+  for(const key of keys){
+   if(key===keep&&!pass)continue;
+   const offered=visibleValues(product,selection,key),now=selectedOf(selection,key);
+   if(offered.includes(now)||(!offered.length&&!now))continue;
+   setValue(selection,key,offered[0]||'');changed=true;
+  }
+  if(!changed)break;
+ }
+ return selection;
+}
+export const initialSelection=product=>settle(product,{variant:cleanSize(product?.variants?.[0]||''),color:product?.colors?.[0]||'',props:Object.fromEntries(propertiesOf(product).filter(item=>item.key.startsWith('p:')).map(item=>[item.name,item.values[0]])),recent:[]});
 export function selectedOf(selection,key){
  if(key==='variants')return selection?.variant||'';
  if(key==='colors')return selection?.color||'';
  return key.startsWith('p:')&&own(selection?.props,key.slice(2))?selection.props[key.slice(2)]:'';
 }
-// The customer picked a value: store it and remember this property was clicked last.
-export function pickOption(selection,key,value){
- if(key==='variants')selection.variant=value;else if(key==='colors')selection.color=value;else{selection.props=selection.props||{};selection.props[key.slice(2)]=value}
+// The customer picked a value: store it and remember this property was clicked last. With the product, the other properties follow its rules (settle).
+export function pickOption(selection,key,value,product){
+ setValue(selection,key,value);
  selection.recent=[key,...(selection.recent||[]).filter(item=>item!==key)];
+ if(product)settle(product,selection,key);
 }
 export const optionPhoto=(product,key,value)=>{const map=product?.photos?.[key];return own(product?.photos,key)&&own(map,value)&&typeof map[value]==='string'?map[value]:''};
 // The selected options in the order of the photo and price rule: the property clicked last first (before any click: sizes, colours, custom in order).
@@ -61,7 +93,13 @@ export function optionPriceProblem(price,salePrice){
  }
  return '';
 }
-export const photoPaths=product=>Object.values(plain(product?.photos)?product.photos:{}).flatMap(map=>plain(map)?Object.values(map):[]).filter(path=>typeof path==='string');
+// The description to show: the one of the selected option (property clicked last first) that has its own (a rule's text), else the product's.
+export const descriptionFor=(product,selection)=>firstSelected(product,selection,(key,value)=>rulesOf(product).find(rule=>rule.key===key&&rule.value===value&&typeof rule.text==='string'&&rule.text.trim())?.text)||product.description||'';
+export const hasRuleText=product=>rulesOf(product).some(rule=>typeof rule.text==='string'&&rule.text.trim());
+// The extra photos of the product itself, the main photo first (every photo the popup can step through).
+export const imagesOf=product=>[product?.image,...(Array.isArray(product?.more)?product.more:[])].filter((path,index,all)=>typeof path==='string'&&path&&all.indexOf(path)===index);
+// Every uploaded path a product can show besides its main photo: extra photos and option photos.
+export const photoPaths=product=>[...(Array.isArray(product?.more)?product.more:[]),...Object.values(plain(product?.photos)?product.photos:{}).flatMap(map=>plain(map)?Object.values(map):[])].filter(path=>typeof path==='string');
 // Extra words for the order message: only the custom properties ("Material: Steel"); size and colour are added by the callers as before.
 export const orderParts=(product,selection)=>propertiesOf(product).filter(item=>item.key.startsWith('p:')).map(item=>[item.name,selectedOf(selection,item.key)]).filter(([,value])=>value).map(([name,value])=>name+': '+value);
 export const propertyText=product=>customOf(product).flatMap(item=>[item.name,...item.values.filter(value=>typeof value==='string')]).join(' ');
@@ -73,7 +111,7 @@ export function restoreSelection(product,saved){
  if((lists.colors||[]).includes(saved.color))selection.color=saved.color;
  for(const name of Object.keys(selection.props))if(own(saved.props,name)&&(lists['p:'+name]||[]).includes(saved.props[name]))selection.props[name]=saved.props[name];
  selection.recent=(Array.isArray(saved.recent)?saved.recent:[]).filter((key,index,all)=>own(lists,key)&&all.indexOf(key)===index);
- return selection;
+ return settle(product,selection);
 }
 // A property was renamed in the CMS form: its photos follow the new name, unless that would take them from another row that still has the old name
 // (a new row being typed "Handle c" next to an existing "Handle") or overwrite the photos of a row that has the new name. otherNames: the names of the other rows.
@@ -82,8 +120,8 @@ export function movePropertyPhotos(photos,from,to,otherNames){
  const {['p:'+from]:map,...rest}=photos;
  return {photos:{...rest,['p:'+to]:map},moved:true};
 }
-// Does the customer have to choose something the compact card does not show (a colour, or a custom property with more than one value)? Then the card's order button opens the popup.
-export const hasPopupChoices=product=>propertiesOf(product).some(item=>item.key==='colors'||(item.key.startsWith('p:')&&item.values.length>1));
+// Does the customer have to choose something the compact card does not show (a colour, or another property with more than one value)? Then the card's order button opens the popup.
+export const hasPopupChoices=product=>propertiesOf(product).some(item=>item.key!==cardKey(product)&&(item.key==='colors'||item.values.length>1));
 // The product as the CMS saves it: names trimmed, empty and duplicate properties and values dropped, and photos kept only for values that still exist. Returns a copy.
 export function tidyProduct(product){
  const out={...product},seen=new Set(),properties=[];
@@ -107,6 +145,19 @@ export function tidyProduct(product){
  const photos=prune(product.photos,path=>typeof path==='string'&&path),prices=prune(product.prices,entry=>plain(entry)&&priceOf(entry)!==null);
  if(Object.keys(photos).length)out.photos=photos;else delete out.photos;
  if(Object.keys(prices).length)out.prices=prices;else delete out.prices;
+ // extra photos: text only, no repeats, never the main photo again; order and rules: only properties and values that still exist
+ const more=[...new Set((Array.isArray(product.more)?product.more:[]).filter(path=>typeof path==='string'&&path&&path!==product.image))];
+ if(more.length)out.more=more;else delete out.more;
+ const lists=Object.fromEntries(propertiesOf(out).map(item=>[item.key,item.values])),order=[...new Set((Array.isArray(product.order)?product.order:[]).filter(key=>own(lists,key)))],rules=[];
+ if(order.length)out.order=order;else delete out.order;
+ for(const rule of rulesOf(product)){
+  if(!own(lists,rule.key)||!lists[rule.key].includes(rule.value))continue;
+  const kept={key:rule.key,value:rule.value},only=onlyOf(rule),text=typeof rule.text==='string'?rule.text.trim():'';
+  if(only&&only.key!==rule.key&&own(lists,only.key)){const values=lists[only.key].filter(value=>only.values.includes(value));if(values.length||!only.values.length)kept.only={key:only.key,values}}   // values that all vanished: the limit goes too
+  if(text)kept.text=text;
+  if(kept.only||kept.text)rules.push(kept);
+ }
+ if(rules.length)out.rules=rules;else delete out.rules;
  return out;
 }
 // The rows of the CMS form ([{name, values}] as typed, before tidyProduct drops anything): '' when fine, otherwise what the owner should fix (empty rows are ignored).
@@ -164,6 +215,21 @@ export function propertiesProblem(product){
    }
   }
   if(count>LIMITS.prices)return BADPRICE;
+ }
+ // extra photos, property order and rules (checked against the properties the product really has)
+ const known={...product,variants:Array.isArray(product.variants)?product.variants:[],colors:Array.isArray(product.colors)?product.colors:[]},lists=Object.fromEntries(propertiesOf(known).map(item=>[item.key,item.values]));
+ if(product.more!==undefined&&(!Array.isArray(product.more)||product.more.length>LIMITS.more||new Set(product.more).size!==product.more.length||product.more.some(path=>typeof path!=='string'||!PHOTO.test(path)||path.includes('..')||path===product.image)))return 'More photos are not valid.';
+ if(product.order!==undefined&&(!Array.isArray(product.order)||product.order.length>Object.keys(lists).length||new Set(product.order).size!==product.order.length||product.order.some(key=>!own(lists,key))))return 'Property order is not valid.';
+ if(product.rules!==undefined){
+  const BADR='Rules are not valid.';
+  if(!Array.isArray(product.rules)||product.rules.length>LIMITS.rules)return BADR;
+  for(const rule of product.rules){
+   if(!plain(rule)||Object.keys(rule).some(field=>!['key','value','only','text'].includes(field))||typeof rule.key!=='string'||!own(lists,rule.key)||!lists[rule.key].includes(rule.value))return BADR;
+   if(rule.only===undefined&&rule.text===undefined)return BADR;
+   if(rule.text!==undefined&&(typeof rule.text!=='string'||!rule.text.trim()||rule.text.length>LIMITS.text))return BADR;
+   const only=rule.only;
+   if(only!==undefined&&(!plain(only)||Object.keys(only).some(field=>field!=='key'&&field!=='values')||typeof only.key!=='string'||only.key===rule.key||!own(lists,only.key)||!Array.isArray(only.values)||new Set(only.values).size!==only.values.length||only.values.some(value=>!lists[only.key].includes(value))))return BADR;
+  }
  }
  return '';
 }

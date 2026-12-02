@@ -1,7 +1,7 @@
 import {applyTheme,element,loadCatalog,imageURL} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {buildOptions,cardStyleName,categoryNames,createCard,initialSelection,noteOf,orderURL,preloadPhotos,priceSync} from './card.js';
-import {photoOf,propertyText} from './properties.js';
+import {buildOptions,cardStyleName,categoryNames,createCard,initialSelection,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip} from './card.js';
+import {photoOf,propertyText,descriptionFor,hasRuleText} from './properties.js';
 import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {BRANDS,profileOf,documentTitle,heroOf,generalURL,logoMarkup,linkedProductId} from './brand.js';
 import {customCardOf} from './customcard.js';
@@ -73,8 +73,9 @@ function openSheet(product){
  const close=element('button','×','sheet-close');close.type='button';close.setAttribute('aria-label','Mbyll');close.onclick=()=>sheet.close();
  const picture=element('div','','sheet-image'),image=element('img');let shown=imageURL(photoOf(product,selection));image.src=shown;image.alt=product.name;picture.append(image,close);
  image.onerror=()=>{const main=imageURL(product.image);if(shown!==main){shown=main;image.src=main}};   // an option photo that cannot load shows the main photo
- const showPhoto=()=>{const next=imageURL(photoOf(product,selection));if(next!==shown){shown=next;image.src=next}};
+ const showPhoto=()=>{const next=imageURL(photoOf(product,selection));if(next!==shown){shown=next;image.src=next}strip?.sync(photoOf(product,selection))};
  preloadPhotos(product);
+ const strip=thumbStrip(product,path=>{shown=imageURL(path);image.src=shown});if(strip){picture.classList.add('has-thumbs');picture.append(strip)}   // the extra photos of the product
  const prices=priceSync(product,selection,{placePrice:row=>anchor.after(row),placeBadge:badge=>picture.append(badge)});if(prices.badge)picture.append(prices.badge);
  const order=element('a','','order');order.target='_blank';order.rel='noopener';order.append(element('span','Porosit në WhatsApp'));trackLink(order,'whatsapp_order',()=>({items:[itemOf(product,selection)]}));
  const update=()=>{order.href=orderURL(product,selection,brand)};update();
@@ -83,8 +84,9 @@ function openSheet(product){
  if(noteOf(product))body.append(element('p',noteOf(product),'sheet-note'));
  const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
  if(prices.row)body.append(prices.row);
- if(product.description)body.append(element('p',product.description,'sheet-desc'));
- body.append(buildOptions(product,selection,()=>{update();showPhoto();prices.refresh()}),order);
+ const desc=product.description||hasRuleText(product)?element('p',descriptionFor(product,selection),'sheet-desc'):null;   // an option can have its own description (a rule's text)
+ if(desc){desc.hidden=!desc.textContent;body.append(desc)}
+ body.append(buildOptions(product,selection,()=>{update();showPhoto();prices.refresh();if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}}),order);
  const inner=element('div','','sheet-inner');inner.append(picture,body);
  sheet.replaceChildren(inner);sheet.showModal();
  sheet.onclose=()=>{const old=nodes.get(product.id);if(old)old.replaceWith(cardFor(product))};
