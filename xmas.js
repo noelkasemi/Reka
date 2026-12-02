@@ -1,7 +1,8 @@
-// Christmas / New Year theme, added on top of any design (Klasik, Galeri, Martini): a string of lights under the nav bar, a Santa hat on the logo,
-// gift-box product cards (all in xmas.css) and light falling snow with an on/off button.
+// Christmas / New Year theme, added on top of any design (Klasik, Galeri, Martini): a pine garland with ornaments and fairy lights under the nav bar,
+// a Santa hat on the logo, gift-box product cards (shake and sparkle on hover, the lid opens and the product comes out of the box on click),
+// a snowy ground with little trees at the bottom of the page, and light falling snow with an on/off button. Looks are in xmas.css.
 // The pages call startXmas() when the catalogue has holiday:"xmas"; the CMS calls it for itself in December and until 2 January, and dress() for the Design preview.
-const HEADERS='.top,.g-top,.m-top,.a-top',LOGOS='.logo,.g-logo,.m-logo',KEY='xmasSnow';
+const HEADERS='.top,.g-top,.m-top,.a-top',LOGOS='.logo,.g-logo,.m-logo',CARDS='.card,.g-card,.m-card',KEY='xmasSnow';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const xmasSeason=(day=new Date())=>day.getMonth()===11||day.getMonth()===0&&day.getDate()<=2;
 let sheet;
@@ -9,19 +10,28 @@ const css=()=>sheet??=new Promise(done=>{document.head.append(Object.assign(docu
 const later=ms=>new Promise(done=>setTimeout(done,ms));
 const saved=()=>{try{return localStorage.getItem(KEY)!=='off'}catch{return true}};
 const remember=on=>{try{localStorage.setItem(KEY,on?'on':'off')}catch{}};
+// The box colour is the catalogue's own button colour; a very light one falls back to a deep red so the lid and ribbon stay visible.
+const accentOf=hex=>{const m=/^#?([\da-f]{6})$/i.exec(hex||'');if(!m)return '#8a1f3a';const n=parseInt(m[1],16);return (.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255>.72?'#8a1f3a':'#'+m[1]};
 
-// One string of bulbs along the bottom of every nav bar: a wire that sags between anchors, a bulb hanging at 4 points of each sag, each twinkling on its own beat.
-function lights(root){
+// Garland: a pine swag between anchors (a red bow on every anchor), four fairy lights on each swag and one ornament (ball or star) hanging from its middle.
+const LAMPS=['#ffd76a','#ff8a8a','#8be0b0','#8cc8ff'],BALLS=['#d62f45','#e9b43c','#4a86d8','#d62f45','#2f9d6e'];
+const STAR='M0-8 2.4-2.6 8.2-2.4 3.6 1.2 5.2 6.8 0 3.6-5.2 6.8-3.6 1.2-8.2-2.4-2.4-2.6z';
+function garland(root){
  for(const header of root.querySelectorAll(HEADERS)){
-  header.querySelector(':scope>.xm-lights')?.remove();
+  header.querySelector(':scope>.xm-garland')?.remove();
   if(getComputedStyle(header).position==='static')header.style.position='relative';
-  const width=Math.round(header.clientWidth||innerWidth),parts=Math.max(2,Math.round(width/110)),seg=width/parts;
-  let wire='M0 3',bulbs='';
+  const width=Math.round(header.clientWidth||innerWidth),parts=Math.max(2,Math.round(width/150)),seg=width/parts,top=4,sag=16,at=t=>top+4*sag*t*(1-t);
+  let rope=`M0 ${top}`,lamps='',hang='',bows='',n=0;
   for(let i=0;i<parts;i++){
-   wire+=`Q${(i+.5)*seg} 15 ${(i+1)*seg} 3`;
-   for(let k=1;k<=4;k++){const t=k/5,n=i*4+k;bulbs+=`<ellipse class="xm-b c${n%4}" cx="${((i+t)*seg).toFixed(1)}" cy="${(8+24*t*(1-t)).toFixed(1)}" rx="3.3" ry="4.6" style="--d:${(n*.37%2.4).toFixed(2)}s"/>`}
+   rope+=`Q${((i+.5)*seg).toFixed(1)} ${top+2*sag} ${((i+1)*seg).toFixed(1)} ${top}`;
+   for(const t of [1/6,1/3,2/3,5/6]){const c=LAMPS[n%4],x=((i+t)*seg).toFixed(1),y=(at(t)+3).toFixed(1);lamps+=`<g class="xm-b" style="--d:${(n++*.43%2.6).toFixed(2)}s"><circle cx="${x}" cy="${y}" r="6.5" fill="${c}" opacity=".3"/><circle cx="${x}" cy="${y}" r="2.8" fill="${c}"/></g>`}
+   const len=9+(i%2)*5,x=((i+.5)*seg).toFixed(1);
+   hang+=`<g transform="translate(${x} ${top+sag})"><g class="xm-sw" style="--d:-${(i*.7%3).toFixed(1)}s"><path d="M0 0V${len}" stroke="#c9b27a" stroke-width="1"/>`+(i%3===2
+    ?`<path transform="translate(0 ${len+8})" d="${STAR}" fill="#f4c542" stroke="#d99a1e" stroke-width=".8"/>`
+    :`<rect x="-2.6" y="${len}" width="5.2" height="3.2" rx="1" fill="#d9a21b"/><circle cy="${len+10}" r="7" fill="${BALLS[i%5]}"/><path d="M-4 ${len+7}a5 5 0 0 1 4-3" stroke="#fff" stroke-opacity=".75" stroke-width="1.6" fill="none" stroke-linecap="round"/>`)+'</g></g>';
   }
-  header.insertAdjacentHTML('beforeend',`<div class="xm-lights" aria-hidden="true"><i class="xm-cane"></i><svg width="${width}" height="24" viewBox="0 0 ${width} 24"><path d="${wire}"/>${bulbs}</svg></div>`);
+  for(let i=0;i<=parts;i++)bows+=`<g transform="translate(${(i*seg).toFixed(1)} ${top})"><path d="M0 0C-9-8-14 1-5 3 0 4 0 0 0 0zM0 0C9-8 14 1 5 3 0 4 0 0 0 0z" fill="#d62f45"/><circle r="2.3" fill="#f4c542"/></g>`;
+  header.insertAdjacentHTML('beforeend',`<div class="xm-garland" aria-hidden="true"><svg width="${width}" height="62" viewBox="0 0 ${width} 62"><path class="xm-rope" d="${rope}"/><path class="xm-needles" d="${rope}"/>${lamps}${hang}${bows}</svg></div>`);
  }
 }
 function hat(root){
@@ -29,6 +39,65 @@ function hat(root){
  if(!box||box.querySelector(':scope>.xm-hat'))return;
  if(getComputedStyle(box).position==='static')box.style.position='relative';
  box.insertAdjacentHTML('beforeend','<i class="xm-hat" aria-hidden="true"></i>');
+}
+
+// Snowy ground with trees, snowmen and a few presents at the end of the page.
+function ground(){
+ if(document.querySelector('.xm-ground'))return;
+ const scene=[['tr',4,1],['tr',10,.7],['sm',22,1],['gf',37,1],['tr',50,.85],['tr',56,1.1],['sm',73,.8],['tr',85,.75],['tr',92,1]];
+ const html=`<div class="xm-ground" aria-hidden="true">${scene.map(([kind,x,scale])=>`<i class="xm-${kind}" style="left:${x}%;--s:${scale}"></i>`).join('')}</div>`,footer=document.querySelector('footer,.foot,.g-foot,.m-foot');
+ footer?footer.insertAdjacentHTML('beforebegin',html):document.body.insertAdjacentHTML('beforeend',html);
+}
+
+// Gift boxes: every product card gets a lid, ribbon, bow and a side face (xmas.css draws them). Cards are drawn again when you filter or search, so a watcher boxes the new ones.
+const GIFT='<i class="xm-gift" aria-hidden="true"><b class="xm-bs"></b><span class="xm-lidg"><b class="xm-lt"></b><b class="xm-ls"></b><b class="xm-lf"></b><b class="xm-bow"></b></span></i>';
+const BITS=['❄','✦','✧','❅','★'],BITCOLORS=['#fff','#ffd76a','#ff8fa3','#bfe3ff','#fff'];
+function boxes(root){for(const card of root.querySelectorAll(CARDS))if(!card.closest('dialog')&&!card.querySelector(':scope>.xm-gift'))card.insertAdjacentHTML('beforeend',GIFT)}
+function burst(card,count=10){
+ const host=card.querySelector(':scope>.xm-gift');if(!host||reduced())return;
+ host.querySelector('.xm-burst')?.remove();
+ const bits=[...Array(count)].map((_,i)=>{const angle=-Math.PI/2+(Math.random()-.5)*2.6,far=34+Math.random()*50;return `<s style="--dx:${Math.round(Math.cos(angle)*far)}px;--dy:${Math.round(Math.sin(angle)*far-8)}px;--r:${Math.round(Math.random()*360-180)}deg;--c:${BITCOLORS[i%5]};--z:${9+Math.round(Math.random()*7)}px;animation-delay:${(Math.random()*.12).toFixed(2)}s">${BITS[i%5]}</s>`}).join('');
+ host.insertAdjacentHTML('beforeend',`<i class="xm-burst">${bits}</i>`);
+ clearTimeout(host.__burst);host.__burst=setTimeout(()=>host.querySelector('.xm-burst')?.remove(),1200);
+}
+let last=null,armed=false;
+// The product window grows out of the box: it flies from the card to its place (the window is a <dialog>; the Web Animations API plays over its own opening).
+function fly(dialog,card){
+ const a=card.getBoundingClientRect();
+ dialog.animate([{transform:`translate(${a.left+a.width/2-innerWidth/2}px,${a.top+a.height*.2-innerHeight*.55}px) scale(.16)`,opacity:0},{opacity:1,offset:.3},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:560,easing:'cubic-bezier(.2,.9,.25,1.1)'});
+}
+function arm(){
+ if(armed)return;armed=true;
+ // hover: the box shakes and throws a few sparkles (mouse only)
+ document.addEventListener('pointerover',event=>{
+  if(event.pointerType!=='mouse'||reduced())return;
+  const card=event.target.closest?.(CARDS);
+  if(!card||card.contains(event.relatedTarget)||!card.querySelector(':scope>.xm-gift'))return;
+  card.classList.remove('xm-shake');void card.offsetWidth;card.classList.add('xm-shake');burst(card,9);
+  card.addEventListener('animationend',()=>card.classList.remove('xm-shake'),{once:true});
+ });
+ // click: the lid lifts off first, then the click goes on and opens the product window; buttons inside the card act at once
+ document.addEventListener('click',event=>{
+  if(event.__xm||!document.documentElement.dataset.holiday)return;
+  const card=event.target.closest?.(CARDS);
+  if(!card||card.closest('dialog')||!card.querySelector(':scope>.xm-gift'))return;
+  last={card,at:performance.now()};
+  card.classList.add('xm-opening');burst(card,14);setTimeout(()=>card.classList.remove('xm-opening'),1600);
+  if(event.target.closest('button,a,input,select,textarea,label')||reduced()||!event.isTrusted)return;
+  event.stopImmediatePropagation();event.preventDefault();
+  const target=event.target,again=new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,clientX:event.clientX,clientY:event.clientY});again.__xm=true;
+  setTimeout(()=>(target.isConnected?target:card).dispatchEvent(again),340);
+ },true);
+ new MutationObserver(list=>{for(const change of list){const dialog=change.target;if(dialog.tagName==='DIALOG'&&dialog.open&&last&&performance.now()-last.at<2500&&!reduced()){const card=last.card;last=null;fly(dialog,card)}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+}
+const watchers=new WeakMap();
+function gifts(root){
+ const host=root===document?document.body:root;
+ boxes(host);arm();
+ if(watchers.has(host))return;
+ let queued=false;
+ const watcher=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(host.isConnected)boxes(host)})});
+ watcher.observe(host,{childList:true,subtree:true});watchers.set(host,watcher);
 }
 
 // Snow: ~16-44 small flakes on one canvas (never over taps), drawn at 30 frames a second, paused while the tab is hidden.
@@ -77,17 +146,20 @@ function snowing(host,{snow,button,fixed}){
 }
 
 // Decorates one root (the page, or a preview stage). Safe to call again after the root was redrawn.
-export async function dress(root,{snow=true,button=false,fixed=false,hats=true}={}){
+// accent = the catalogue's button colour (the colour of the boxes); gifts/ground are for customer pages and the Design preview, not the CMS itself.
+export async function dress(root,{snow=true,button=false,fixed=false,hats=true,accent,box=true,scene=false}={}){
  await css();
- lights(root);if(hats)hat(root);
+ (root===document?document.documentElement:root).style.setProperty('--xm',accentOf(accent));
+ garland(root);if(hats)hat(root);
+ if(box)gifts(root);if(scene)ground();
  snowing(fixed?document.body:root,{snow,button,fixed});
 }
 
-// Whole page: the pages (cms:false) also switch the card styling on with data-holiday; the CMS only gets lights, snow and its button.
-export async function startXmas({cms=false,snow=true}={}){
+// Whole page: the pages (cms:false) also switch the card styling on with data-holiday; the CMS only gets the garland, snow and its button.
+export async function startXmas({cms=false,snow=true,accent}={}){
  if(!cms)document.documentElement.dataset.holiday='xmas';
  for(let tries=0;tries<24&&!document.querySelector(HEADERS);tries++)await later(250);
- await dress(document,{snow,button:true,fixed:true,hats:!cms});
+ await dress(document,{snow,button:true,fixed:true,hats:!cms,box:!cms,scene:!cms,accent});
  let width=innerWidth,timer;
- addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(innerWidth!==width){width=innerWidth;lights(document)}},200)});
+ addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(innerWidth!==width){width=innerWidth;garland(document)}},200)});
 }
