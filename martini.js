@@ -2,8 +2,8 @@
 // Same catalog.json as the other designs. Pure logic lives in martini-core.js; this file is the DOM. Business details are fixed (see MARTINI).
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,luminance,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {MARK_SVG,linkedProductId} from './brand.js';
-import {preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
+import {MARK_SVG,linkedProductId,linkedChoice} from './brand.js';
+import {codeLine,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
 import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText} from './properties.js';
 import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {linkedCode,linkedProducts} from './links.js';
@@ -259,14 +259,14 @@ export async function startMartini(catalog){
   const name=E('h2','m-sh-name',product.name);name.id='m-sh-name';
   const body=E('div','m-sh-body',E('p','m-cat',product.category),name);
   const note=noteOf(product);if(note&&!first.specs.some(([,value])=>value===note))body.append(E('p','m-sh-note',note));
-  if(product.code)body.append(E('p','m-sh-code','Kodi: '+product.code));
+  const code=codeLine(product,selection,'m-sh-code');if(code.line)body.append(code.line);
   const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
   if(prices.row)body.append(prices.row);
   const textNodes=({specs,text})=>{const nodes=[];if(specs.length){const dl=E('dl','m-specs');for(const [label,value] of specs)dl.append(E('div','',E('dt','',label),E('dd','',value)));nodes.push(dl)}if(text)nodes.push(E('p','m-desc',text));return nodes};
   const textHost=hasRuleText(product)?E('div','m-info'):body;if(textHost!==body)body.append(textHost);textHost.append(...textNodes(first));   // redrawn when an option has its own description
   const order=E('a','m-btn mint',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[itemOf(product,selection)]}));
   const update=()=>{order.href=orderURL(product,selection);order.setAttribute('aria-label','Porosit '+orderLine(product,selection)+' në WhatsApp')};update();
-  const changed=()=>{update();showPhoto();prices.refresh();syncOptions(body,product,selection);if(textHost!==body)textHost.replaceChildren(...textNodes(readText()))};
+  const changed=()=>{update();code.sync();showPhoto();prices.refresh();syncOptions(body,product,selection);if(textHost!==body)textHost.replaceChildren(...textNodes(readText()))};
   for(const item of propertiesOf(product))if(item.values.length>1)body.append(choice(product,item.values,selection,item.key,item.name,changed));   // in the owner's order (sizes, colours, custom by default)
   syncOptions(body,product,selection);
   const save=E('button','m-btn ghost m-save',svg(ICON.heart),E('span','','Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
@@ -301,8 +301,9 @@ export async function startMartini(catalog){
   drawer.replaceChildren(E('div','m-dw',E('div','m-dh',E('h2','','Lista ime'),closeBtn),rows,E('div','m-df',send,items.length?wipe:E('span'))));
  }
 
- paintChips();render();sync();
  const linked=products.find(product=>product.id===linkedProductId());   // a shared product link (?p=<id>) opens that product once the loading screen is gone
+ {const choice=linked&&linkedChoice();if(choice)selections.set(linked.id,restoreSelection(linked,choice))}   // the options the customer picked are selected again (?v=&c=&x.Name=)
+ paintChips();render();sync();
  if(linked)RekaLoader.whenHidden(()=>openSheet(linked,products));
  // A share link (?l=<code>) scrolls to its products and rings them once the loading screen is gone (not when ?p= already opens a popup). Looked up in the catalogue only: the hero repeats some products.
  const marked=linked?[]:linkedProducts(catalog,linkedCode(),products);

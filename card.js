@@ -3,7 +3,7 @@ import {element,imageURL} from './theme.js';
 import {BRANDS,waHref as brandWaHref,orderURL as brandOrderURL,pageLink} from './brand.js';
 import {priceOf,formatPrice} from './price.js';
 import {customCardVars} from './customcard.js';
-import {cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,hasPopupChoices,priceFor,hasOptionPrices,cardKey,visibleValues,imagesOf} from './properties.js';
+import {cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,allCodes,codeFor,orderVars,choiceParams,hasPopupChoices,priceFor,hasOptionPrices,cardKey,visibleValues,imagesOf} from './properties.js';
 import {itemOf,trackLink} from './track.js';
 export {cleanSize,initialSelection};   // the size/selection rules live in properties.js (shared with the server and the CMS)
 
@@ -17,9 +17,16 @@ export const noteOf=product=>GENERIC_NOTE.test(product.note||'')?'':(product.not
 // The business is Reka unless a profile is passed (brand.js has the profiles).
 export const waHref=(text,profile=BRANDS.reka)=>brandWaHref(profile,text);
 export const cardStyleName=style=>({slate:'slate',ornate:'ornate',classic:'classic',custom:'custom',standard:'slate',compact:'slate',poster:'slate',minimal:'classic'})[style]||'slate';
-export const codeOf=product=>product.code?'Kodi: '+product.code:'';
-export const orderDetail=(product,selection)=>[product.name,codeOf(product),noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
-export const orderURL=(product,selection,profile=BRANDS.reka)=>brandOrderURL(profile,orderDetail(product,selection),pageLink(product));
+// With a selection: the code of the chosen options (properties.js codeFor).
+export const codeOf=(product,selection)=>{const code=selection?codeFor(product,selection):product.code;return code?'Kodi: '+code:''};
+// The code line of a product window: it follows the selected options, because a size can have a code of its own. line is null when the product has no code at all.
+export function codeLine(product,selection,className){
+ const line=allCodes(product).length?element('p','',className):null;
+ const sync=()=>{if(line){const text=codeFor(product,selection);line.textContent=text?'Kodi: '+text:'';line.hidden=!text}};
+ sync();return {line,sync};
+}
+export const orderDetail=(product,selection)=>[product.name,codeOf(product,selection),noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
+export const orderURL=(product,selection,profile=BRANDS.reka)=>brandOrderURL(profile,orderDetail(product,selection),pageLink(product,choiceParams(product,selection)),orderVars(product,selection,{note:noteOf(product)}));
 
 // Discounts. The price row of a card or popup: the price alone, or the old price struck through next to the discounted one.
 // "prefix" is the design's class prefix (price, g-price, m-price); the percent badge is separate (saleBadge) because it sits on the photo.

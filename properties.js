@@ -11,7 +11,7 @@
 // A selection (what the customer picked):{variant, color, props:{[name]:value}, recent:[property keys, last click first]}; saved lists may hold older ones without props/recent.
 import {priceOf,MAX_PRICE} from './price.js';
 export const cleanSize=value=>String(value).replace(/^[Øø]\s*/,'').trim();
-export const LIMITS=Object.freeze({properties:8,name:40,values:40,value:100,photos:40,prices:100,more:8,rules:60,text:2000});
+export const LIMITS=Object.freeze({properties:8,name:40,values:40,value:100,photos:40,prices:100,codes:100,code:60,more:8,rules:60,text:2000});
 const BUILTIN=new Set(['size','sizes','colour','color','colours','colors','permasa','ngjyra','permasat','ngjyrat']);
 const fold=text=>String(text).normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();
 const PHOTO=/^(assets\/(?:[\w-]+\/)*[\w.-]+|uploads\/[\w.-]+|https:\/\/(www\.)?reka\.al\/[^\s"<>]+)$/;   // same rule as the main photo (lib/products.mjs)
@@ -93,6 +93,12 @@ export function optionPriceProblem(price,salePrice){
  }
  return '';
 }
+// Every value (a size, a colour, a custom value) can have its own product code: product.codes[key][value], like the prices. Sizes are often separate products, each with its own code.
+export const optionCode=(product,key,value)=>{const map=own(product?.codes,key)&&own(product.codes[key],value)?product.codes[key][value]:'';return typeof map==='string'?map.trim():''};
+// The code to show and order: the codes of the selected options (all different ones, joined with " / "), else the product's own code.
+export const codeFor=(product,selection)=>{const found=[...new Set(propertiesOf(product).map(item=>optionCode(product,item.key,selectedOf(selection,item.key))).filter(Boolean))];return found.length?found.join(' / '):typeof product?.code==='string'?product.code.trim():''};
+// Every code a customer could search for.
+export const allCodes=product=>[product?.code,...propertiesOf(product).flatMap(item=>item.values.map(value=>optionCode(product,item.key,value)))].filter(code=>typeof code==='string'&&code.trim());
 // The description to show: the one of the selected option (property clicked last first) that has its own (a rule's text), else the product's.
 export const descriptionFor=(product,selection)=>firstSelected(product,selection,(key,value)=>rulesOf(product).find(rule=>rule.key===key&&rule.value===value&&typeof rule.text==='string'&&rule.text.trim())?.text)||product.description||'';
 export const hasRuleText=product=>rulesOf(product).some(rule=>typeof rule.text==='string'&&rule.text.trim());
@@ -102,6 +108,21 @@ export const imagesOf=product=>[product?.image,...(Array.isArray(product?.more)?
 export const photoPaths=product=>[...(Array.isArray(product?.more)?product.more:[]),...Object.values(plain(product?.photos)?product.photos:{}).flatMap(map=>plain(map)?Object.values(map):[])].filter(path=>typeof path==='string');
 // Extra words for the order message: only the custom properties ("Material: Steel"); size and colour are added by the callers as before.
 export const orderParts=(product,selection)=>propertiesOf(product).filter(item=>item.key.startsWith('p:')).map(item=>[item.name,selectedOf(selection,item.key)]).filter(([,value])=>value).map(([name,value])=>name+': '+value);
+// The variables of the order message (CMS: Design > Order message): the product, its code, one for every property ({Material}, {Size}...) and the code of each ({Material code}).
+// Names are matched without capitals or accents. extra: the message parts only the caller knows ({note}...).
+const ALIAS={variants:['size'],colors:['color','colour']};
+export function orderVars(product,selection,extra={}){
+ const vars={},set=(name,value)=>{vars[fold(name)]=value||''};
+ for(const item of propertiesOf(product)){
+  const value=selectedOf(selection,item.key),code=optionCode(product,item.key,value);
+  for(const name of [item.name,...(ALIAS[item.key]||[])]){set(name,value);set(name+' code',code)}
+ }
+ set('product',product?.name);set('name',product?.name);set('code',codeFor(product,selection));
+ for(const [name,value] of Object.entries(extra))set(name,value);
+ return vars;
+}
+// What the customer chose, as the pairs the product link carries: [['v','50ml'],['c','Red'],['x.Material','Steel']] (only properties with something to choose from).
+export const choiceParams=(product,selection)=>propertiesOf(product).filter(item=>item.values.length>1).map(item=>[item.key==='variants'?'v':item.key==='colors'?'c':'x.'+item.name,selectedOf(selection,item.key)]).filter(([,value])=>value);
 export const propertyText=product=>customOf(product).flatMap(item=>[item.name,...item.values.filter(value=>typeof value==='string')]).join(' ');
 // A selection read back from a saved list: every value must still exist, otherwise the first one is used (as for sizes today).
 export function restoreSelection(product,saved){
@@ -115,6 +136,7 @@ export function restoreSelection(product,saved){
 }
 // A property was renamed in the CMS form: its photos follow the new name, unless that would take them from another row that still has the old name
 // (a new row being typed "Handle c" next to an existing "Handle") or overwrite the photos of a row that has the new name. otherNames: the names of the other rows.
+// (codes move the same way as photos and prices)
 export function movePropertyPhotos(photos,from,to,otherNames){
  if(from===to||!own(photos,'p:'+from)||own(photos,'p:'+to)||otherNames.includes(from)||otherNames.includes(to))return {photos,moved:false};
  const {['p:'+from]:map,...rest}=photos;
@@ -145,6 +167,9 @@ export function tidyProduct(product){
  const photos=prune(product.photos,path=>typeof path==='string'&&path),prices=prune(product.prices,entry=>plain(entry)&&priceOf(entry)!==null);
  if(Object.keys(photos).length)out.photos=photos;else delete out.photos;
  if(Object.keys(prices).length)out.prices=prices;else delete out.prices;
+ const codes=prune(product.codes,text=>typeof text==='string'&&text.trim()&&text.trim().length<=LIMITS.code);
+ for(const map of Object.values(codes))for(const value of Object.keys(map))map[value]=map[value].trim();
+ if(Object.keys(codes).length)out.codes=codes;else delete out.codes;
  // extra photos: text only, no repeats, never the main photo again; order and rules: only properties and values that still exist
  const more=[...new Set((Array.isArray(product.more)?product.more:[]).filter(path=>typeof path==='string'&&path&&path!==product.image))];
  if(more.length)out.more=more;else delete out.more;
@@ -190,32 +215,21 @@ export function propertiesProblem(product){
    if(item.values.some(value=>typeof value!=='string'||!value.trim()||value.length>LIMITS.value))return BAD;
   }
  }
- if(product.photos!==undefined){
-  if(!plain(product.photos))return BADP;
-  const allowed={variants:new Set((product.variants||[]).map(cleanSize)),colors:new Set(product.colors||[])};
-  for(const item of customOf(product))allowed['p:'+item.name]=new Set(item.values);
+ const list=value=>Array.isArray(value)?value:[],allowed={variants:new Set(list(product.variants).map(cleanSize)),colors:new Set(list(product.colors))};
+ for(const item of customOf(product))allowed['p:'+item.name]=new Set(item.values);
+ // photos, prices and codes hang on the values of the product: {property key: {value: ...}}
+ const hung=(source,limit,check)=>{
+  if(!plain(source))return false;
   let count=0;
-  for(const [key,map] of Object.entries(product.photos)){
-   if(!own(allowed,key)||!plain(map))return BADP;
-   for(const [value,path] of Object.entries(map)){if(!allowed[key].has(value)||typeof path!=='string'||!PHOTO.test(path)||path.includes('..'))return BADP;count++}
+  for(const [key,map] of Object.entries(source)){
+   if(!own(allowed,key)||!plain(map))return false;
+   for(const [value,item] of Object.entries(map)){if(!allowed[key].has(value)||!check(item))return false;count++}
   }
-  if(count>LIMITS.photos)return BADP;
- }
- if(product.prices!==undefined){
-  if(!plain(product.prices))return BADPRICE;
-  const allowed={variants:new Set((product.variants||[]).map(cleanSize)),colors:new Set(product.colors||[])};
-  for(const item of customOf(product))allowed['p:'+item.name]=new Set(item.values);
-  let count=0;
-  for(const [key,map] of Object.entries(product.prices)){
-   if(!own(allowed,key)||!plain(map))return BADPRICE;
-   for(const [value,entry] of Object.entries(map)){
-    if(!allowed[key].has(value)||!plain(entry)||Object.keys(entry).some(field=>field!=='price'&&field!=='salePrice'))return BADPRICE;
-    if(typeof entry.price!=='number'||(entry.salePrice!==undefined&&typeof entry.salePrice!=='number')||optionPriceProblem(entry.price,entry.salePrice))return BADPRICE;
-    count++;
-   }
-  }
-  if(count>LIMITS.prices)return BADPRICE;
- }
+  return count<=limit;
+ };
+ if(product.photos!==undefined&&!hung(product.photos,LIMITS.photos,path=>typeof path==='string'&&PHOTO.test(path)&&!path.includes('..')))return BADP;
+ if(product.prices!==undefined&&!hung(product.prices,LIMITS.prices,entry=>plain(entry)&&!Object.keys(entry).some(field=>field!=='price'&&field!=='salePrice')&&typeof entry.price==='number'&&(entry.salePrice===undefined||typeof entry.salePrice==='number')&&!optionPriceProblem(entry.price,entry.salePrice)))return BADPRICE;
+ if(product.codes!==undefined&&!hung(product.codes,LIMITS.codes,code=>typeof code==='string'&&!!code.trim()&&code.length<=LIMITS.code))return 'Option codes are not valid.';
  // extra photos, property order and rules (checked against the properties the product really has)
  const known={...product,variants:Array.isArray(product.variants)?product.variants:[],colors:Array.isArray(product.colors)?product.colors:[]},lists=Object.fromEntries(propertiesOf(known).map(item=>[item.key,item.values]));
  if(product.more!==undefined&&(!Array.isArray(product.more)||product.more.length>LIMITS.more||new Set(product.more).size!==product.more.length||product.more.some(path=>typeof path!=='string'||!PHOTO.test(path)||path.includes('..')||path===product.image)))return 'More photos are not valid.';

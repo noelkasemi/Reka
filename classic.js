@@ -1,9 +1,9 @@
 import {applyTheme,element,loadCatalog,imageURL} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {buildOptions,cardStyleName,categoryNames,createCard,initialSelection,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip} from './card.js';
-import {photoOf,propertyText,descriptionFor,hasRuleText} from './properties.js';
+import {buildOptions,cardStyleName,categoryNames,codeLine,createCard,initialSelection,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip} from './card.js';
+import {photoOf,propertyText,descriptionFor,hasRuleText,allCodes,restoreSelection} from './properties.js';
 import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
-import {BRANDS,profileOf,documentTitle,heroOf,generalURL,logoMarkup,linkedProductId} from './brand.js';
+import {BRANDS,profileOf,documentTitle,heroOf,generalURL,logoMarkup,linkedProductId,linkedChoice} from './brand.js';
 import {customCardOf} from './customcard.js';
 import {linkedCode,linkedProducts} from './links.js';
 import {playLink} from './linkfx.js';
@@ -30,7 +30,7 @@ function cardFor(product,eager=false){
 
 function render(){
  const query=norm(search.value.trim());
- const shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+(product.code||'')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(query));
+ const shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+allCodes(product).join(' ')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(query));
  const grouped=!category&&!query,groups=new Map();
  if(grouped)for(const name of order)groups.set(name,[]);for(const product of shown){const key=grouped?product.category:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(product)}for(const [key,items] of groups)if(!items.length)groups.delete(key);
  host.replaceChildren();nodes.clear();
@@ -82,12 +82,12 @@ function openSheet(product){
  const body=element('div','','sheet-body');
  body.append(element('p',product.category,'sheet-cat'),element('h2',product.name));
  if(noteOf(product))body.append(element('p',noteOf(product),'sheet-note'));
- if(product.code)body.append(element('p','Kodi: '+product.code,'sheet-code'));
+ const code=codeLine(product,selection,'sheet-code');if(code.line)body.append(code.line);
  const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
  if(prices.row)body.append(prices.row);
  const desc=product.description||hasRuleText(product)?element('p',descriptionFor(product,selection),'sheet-desc'):null;   // an option can have its own description (a rule's text)
  if(desc){desc.hidden=!desc.textContent;body.append(desc)}
- body.append(buildOptions(product,selection,()=>{update();showPhoto();prices.refresh();if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}}),order);
+ body.append(buildOptions(product,selection,()=>{update();code.sync();showPhoto();prices.refresh();if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}}),order);
  const inner=element('div','','sheet-inner');inner.append(picture,body);
  sheet.replaceChildren(inner);sheet.showModal();
  sheet.onclose=()=>{const old=nodes.get(product.id);if(old)old.replaceWith(cardFor(product))};
@@ -136,9 +136,10 @@ try{
   button.onclick=()=>{setCategory(name);if(name)track('select_category',{category:name});scrollTo({top:Math.max(0,$('#katalogu').offsetTop-1),behavior:'smooth'})};
   filters.append(button);
  }
+ const linked=products.find(product=>product.id===linkedProductId());   // a shared product link (?p=<id>) opens that product once the loading screen is gone
+ {const choice=linked&&linkedChoice();if(choice)selections.set(linked.id,restoreSelection(linked,choice))}   // the options the customer picked are selected again (?v=&c=&x.Name=)
  renderSpotlight();
  render();
- const linked=products.find(product=>product.id===linkedProductId());   // a shared product link (?p=<id>) opens that product once the loading screen is gone
  if(linked)RekaLoader.whenHidden(()=>openSheet(linked));
  // A share link (?l=<code>) scrolls to its products and rings them once the loading screen is gone (not when ?p= already opens a popup).
  const marked=linked?[]:linkedProducts(catalog,linkedCode(),products);
