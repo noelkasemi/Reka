@@ -36,4 +36,4 @@ if(catalog&&(params.get('layout')||catalog.layout)==='martini'){
  }
 }else (await import('./classic.js')).startClassic(catalog,mode);
 // Seasonal theme (CMS: Design > Seasonal theme): lights, gift-box cards and snow on top of whichever design started. A page without it never loads xmas.js.
-if(catalog?.holiday==='xmas')import('./xmas.js').then(module=>module.startXmas({snow:catalog.snow!==false})).catch(console.error);
+if(catalog?.holiday==='xmas')import('./xmas.js').then(module=>module.startXmas({snow:catalog.snow!==false,accent:catalog.theme?.button})).catch(console.error);
