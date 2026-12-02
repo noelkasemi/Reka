@@ -1,5 +1,5 @@
 import {loadCatalog,sharedSlug} from './theme.js';
-import {profileOf} from './brand.js';
+import {profileOf,setOrderMessage} from './brand.js';
 import {startTracking,watchContacts} from './track.js';
 import {applyFonts} from './mode.js';
 import {fontsOf} from './fonts.js';
@@ -11,6 +11,8 @@ let catalog=null;
 try{catalog=await loadCatalog(requested)}catch(error){console.error(error)}
 // The fonts chosen in the CMS (Shkrimi), applied before the design starts so the first paint already uses them.
 if(catalog)applyFonts(document.documentElement,fontsOf(catalog));
+// The order message written in the CMS (Design > Order message); without one the built-in wording is used.
+setOrderMessage(catalog?.orderMessage);
 // Custom catalogues carry their own skin; Restaurant and Bars are chosen by the page.
 const mode=(catalog?.skin||requested)==='bars'?'bars':'restaurant';
 // Google Analytics (does nothing on a page without the Google tag): which catalogue, which business and which design the events belong to.

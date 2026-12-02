@@ -2,9 +2,9 @@
 // so everything the CMS edits keeps working. Restaurants get the light "Atelier" skin, bars the dark "Nocturne" skin; the palette is editable.
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {categoryNames,cleanSize,noteOf,initialSelection,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
-import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText} from './properties.js';
-import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId} from './brand.js';
+import {categoryNames,cleanSize,codeLine,noteOf,initialSelection,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
+import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText,allCodes,choiceParams} from './properties.js';
+import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId,linkedChoice} from './brand.js';
 import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {linkedCode,linkedProducts} from './links.js';
 import {playLink} from './linkfx.js';
@@ -172,7 +172,7 @@ export async function startGallery(catalog,mode){
  const reveal='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('in');reveal.unobserve(entry.target)}},{rootMargin:'0px 0px -5% 0px'}):null;
  function render(){
   const q=norm(query.trim());
-  shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+(product.code||'')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(q));
+  shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+allCodes(product).join(' ')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(q));
   const grouped=!category&&!q,groups=new Map();
   if(grouped)for(const name of names)groups.set(name,[]);for(const product of shown){const key=grouped?product.category:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(product)}for(const [key,items] of groups)if(!items.length)groups.delete(key);
   host.replaceChildren();let index=0;
@@ -232,12 +232,12 @@ export async function startGallery(catalog,mode){
   const save=E('button','g-btn ghost g-save',svg(ICON.heart),E('span','',' Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
   const body=E('div','g-sheet-body',E('small','',product.category),E('h2','',product.name));
   if(noteOf(product))body.append(E('p','g-note',noteOf(product)));
-  if(product.code)body.append(E('p','g-code','Kodi: '+product.code));
+  const code=codeLine(product,selection,'g-code');if(code.line)body.append(code.line);
   const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
   if(prices.row)body.append(prices.row);
   const desc=product.description||hasRuleText(product)?E('p','g-desc',descriptionFor(product,selection)):null;   // an option can have its own description (a rule's text)
   if(desc){desc.hidden=!desc.textContent;body.append(desc)}
-  const changed=()=>{update();showPhoto();prices.refresh();syncOptions(body,product,selection);if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}};
+  const changed=()=>{update();code.sync();showPhoto();prices.refresh();syncOptions(body,product,selection);if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}};
   for(const item of propertiesOf(product))body.append(choice(product,item.values,selection,item.key,item.name,changed));
   syncOptions(body,product,selection);
   body.append(E('div','g-actions',order,save));
@@ -262,7 +262,7 @@ export async function startGallery(catalog,mode){
   if(!items.length)rows.append(E('p','g-empty-list','Lista është bosh. Shtypni ♡ te produktet që ju pëlqejnë, pastaj dërgojini të gjitha me një prekje.'));
   const send=E('a','g-btn primary',svg(ICON.chat),E('span','','Dërgo listën në WhatsApp'));send.target='_blank';send.rel='noopener';trackLink(send,'whatsapp_list',()=>items.length?{item_count:items.length,items:items.map(product=>itemOf(product,selectionOf(product)))}:null);
   const wipe=E('button','g-link','Pastro listën');wipe.type='button';wipe.onclick=()=>{list=[];persist();sync();renderDrawer()};
-  renderDrawerFoot.update=()=>{send.href=items.length?listURL(brand,items.map(product=>({text:orderDetail(product,selectionOf(product)),link:pageLink(product)}))):'#';send.style.opacity=items.length?1:.4;send.style.pointerEvents=items.length?'':'none'};
+  renderDrawerFoot.update=()=>{send.href=items.length?listURL(brand,items.map(product=>({text:orderDetail(product,selectionOf(product)),link:pageLink(product,choiceParams(product,selectionOf(product)))}))):'#';send.style.opacity=items.length?1:.4;send.style.pointerEvents=items.length?'':'none'};
   renderDrawerFoot();
   drawer.replaceChildren(E('div','g-drawer-in',head,rows,E('div','g-df',send,items.length?wipe:E('span'))));
  }
@@ -271,8 +271,9 @@ export async function startGallery(catalog,mode){
  addEventListener('keydown',event=>{if(!sheet.open)return;if(event.key==='ArrowRight')step(1);if(event.key==='ArrowLeft')step(-1)});
  addEventListener('scroll',()=>top.classList.toggle('on',scrollY>12),{passive:true});
 
- render();show(0);sync();
  const linked=products.find(product=>product.id===linkedProductId());   // a shared product link (?p=<id>) opens that product once the loading screen is gone
+ {const choice=linked&&linkedChoice();if(choice)selections.set(linked.id,restoreSelection(linked,choice))}   // the options the customer picked are selected again (?v=&c=&x.Name=)
+ render();show(0);sync();
  if(linked)RekaLoader.whenHidden(()=>openSheet(linked,products));
  // A share link (?l=<code>) scrolls to its products and rings them once the loading screen is gone (not when ?p= already opens a popup). Looked up in the catalogue only: the hero repeats some products.
  const marked=linked?[]:linkedProducts(catalog,linkedCode(),products);

@@ -51,12 +51,37 @@ export const defaultDesign=brand=>brand==='martini'?'martini':'gallery';
 
 export const waHref=(profile,text)=>'https://wa.me/'+profile.phone+'?text='+encodeURIComponent(text);
 export const generalURL=profile=>waHref(profile,profile.generalMessage);
+// The order message the owner wrote in the CMS (Design > Order message): {variables} are filled in, [a part with {a variable}] is left out when that variable is empty. Empty = the built-in wording.
+const foldName=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+let messageTemplate='';
+export const setOrderMessage=text=>{messageTemplate=typeof text==='string'?text.trim():''};
+export const DEFAULT_MESSAGE='{greeting} Dëshiroj të porosis: {details}.[\nShiko produktin: {link}]\nFaleminderit!';
+export function fillMessage(template,vars){
+ const value=name=>{const found=vars[foldName(name)];return found==null?'':String(found).trim()};
+ return String(template).replace(/\[([^\[\]]*)\]|\{([^{}]+)\}/g,(whole,part,name)=>{
+  if(name!==undefined)return value(name);
+  let lost=false;const text=part.replace(/\{([^{}]+)\}/g,(_,inner)=>{const got=value(inner);if(!got)lost=true;return got});
+  return lost?'':text;
+ }).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
 // A product link tells the shop exactly which product was meant, even when names repeat: the catalogue page opens that product's popup from ?p=<id>.
-export const productLink=(base,id)=>String(base).split(/[?#]/)[0]+'?p='+encodeURIComponent(id);
+// choice: the options the customer picked, as [[name,value]] pairs (properties.js choiceParams); the page opens the product with them selected.
+export const productLink=(base,id,choice=[])=>String(base).split(/[?#]/)[0]+'?p='+encodeURIComponent(id)+choice.map(([key,value])=>'&'+encodeURIComponent(key)+'='+encodeURIComponent(value)).join('');
 // These two read the browser address when there is one (they are empty in Node, so the message builders stay pure and testable).
-export const pageLink=product=>typeof location==='undefined'?'':productLink(location.origin+location.pathname,product.id);
+export const pageLink=(product,choice)=>typeof location==='undefined'?'':productLink(location.origin+location.pathname,product.id,choice);
 export const linkedProductId=()=>typeof location==='undefined'?'':new URLSearchParams(location.search).get('p')||'';
-export const orderURL=(profile,detail,link='')=>waHref(profile,profile.greeting+' Dëshiroj të porosis: '+detail+(link?'.\nShiko produktin: '+link+'\nFaleminderit!':'. Faleminderit!'));
+// The options chosen in the address (?v=size&c=colour&x.Name=value), for restoreSelection; null in Node.
+export const linkedChoice=()=>{
+ if(typeof location==='undefined')return null;
+ const query=new URLSearchParams(location.search),props={};
+ for(const [key,value] of query)if(key.startsWith('x.'))props[key.slice(2)]=value;
+ return {variant:query.get('v')||'',color:query.get('c')||'',props};
+};
+// vars: the variables of this order (properties.js orderVars); with a message written in the CMS they fill it in, otherwise the built-in wording is used.
+export const orderURL=(profile,detail,link='',vars=null)=>{
+ const custom=messageTemplate&&vars?fillMessage(messageTemplate,{...vars,greeting:profile.greeting,details:detail,link}):'';
+ return waHref(profile,custom||profile.greeting+' Dëshiroj të porosis: '+detail+(link?'.\nShiko produktin: '+link+'\nFaleminderit!':'. Faleminderit!'));
+};
 // lines: strings, or {text,link} to put the product link under the line
 export const listURL=(profile,lines)=>waHref(profile,profile.greeting+' Dëshiroj të porosis:\n'+lines.map(line=>typeof line==='string'?'• '+line:'• '+line.text+(line.link?'\n  '+line.link:'')).join('\n')+'\nFaleminderit!');
 
