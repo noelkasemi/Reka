@@ -172,7 +172,7 @@ export async function startGallery(catalog,mode){
  const reveal='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('in');reveal.unobserve(entry.target)}},{rootMargin:'0px 0px -5% 0px'}):null;
  function render(){
   const q=norm(query.trim());
-  shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(q));
+  shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+(product.code||'')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(q));
   const grouped=!category&&!q,groups=new Map();
   if(grouped)for(const name of names)groups.set(name,[]);for(const product of shown){const key=grouped?product.category:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(product)}for(const [key,items] of groups)if(!items.length)groups.delete(key);
   host.replaceChildren();let index=0;
@@ -232,6 +232,7 @@ export async function startGallery(catalog,mode){
   const save=E('button','g-btn ghost g-save',svg(ICON.heart),E('span','',' Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
   const body=E('div','g-sheet-body',E('small','',product.category),E('h2','',product.name));
   if(noteOf(product))body.append(E('p','g-note',noteOf(product)));
+  if(product.code)body.append(E('p','g-code','Kodi: '+product.code));
   const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
   if(prices.row)body.append(prices.row);
   const desc=product.description||hasRuleText(product)?E('p','g-desc',descriptionFor(product,selection)):null;   // an option can have its own description (a rule's text)

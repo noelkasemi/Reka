@@ -259,6 +259,7 @@ export async function startMartini(catalog){
   const name=E('h2','m-sh-name',product.name);name.id='m-sh-name';
   const body=E('div','m-sh-body',E('p','m-cat',product.category),name);
   const note=noteOf(product);if(note&&!first.specs.some(([,value])=>value===note))body.append(E('p','m-sh-note',note));
+  if(product.code)body.append(E('p','m-sh-code','Kodi: '+product.code));
   const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
   if(prices.row)body.append(prices.row);
   const textNodes=({specs,text})=>{const nodes=[];if(specs.length){const dl=E('dl','m-specs');for(const [label,value] of specs)dl.append(E('div','',E('dt','',label),E('dd','',value)));nodes.push(dl)}if(text)nodes.push(E('p','m-desc',text));return nodes};
