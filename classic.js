@@ -30,7 +30,7 @@ function cardFor(product,eager=false){
 
 function render(){
  const query=norm(search.value.trim());
- const shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(query));
+ const shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+(product.code||'')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(query));
  const grouped=!category&&!query,groups=new Map();
  if(grouped)for(const name of order)groups.set(name,[]);for(const product of shown){const key=grouped?product.category:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(product)}for(const [key,items] of groups)if(!items.length)groups.delete(key);
  host.replaceChildren();nodes.clear();
@@ -82,6 +82,7 @@ function openSheet(product){
  const body=element('div','','sheet-body');
  body.append(element('p',product.category,'sheet-cat'),element('h2',product.name));
  if(noteOf(product))body.append(element('p',noteOf(product),'sheet-note'));
+ if(product.code)body.append(element('p','Kodi: '+product.code,'sheet-code'));
  const anchor=body.lastElementChild;   // the price row goes right after the note (or the title)
  if(prices.row)body.append(prices.row);
  const desc=product.description||hasRuleText(product)?element('p',descriptionFor(product,selection),'sheet-desc'):null;   // an option can have its own description (a rule's text)

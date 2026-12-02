@@ -15,6 +15,9 @@ if(catalog)applyFonts(document.documentElement,fontsOf(catalog));
 const mode=(catalog?.skin||requested)==='bars'?'bars':'restaurant';
 // Google Analytics (does nothing on a page without the Google tag): which catalogue, which business and which design the events belong to.
 const layout=catalog?params.get('layout')||catalog.layout:'';
+const design=layout==='martini'||layout==='gallery'?layout:'classic';
+// Reworded and restyled texts (CMS: Design > Texts, fonts and colours); a page without any never loads pagetext.js.
+if(catalog?.textSlots&&Object.keys(catalog.textSlots).length)import('./pagetext.js').then(module=>module.applyPageText(document,design,catalog.textSlots)).catch(console.error);
 startTracking({catalogue:sharedSlug()||document.body.dataset.catalog,business:profileOf(catalog).id,design:layout==='martini'||layout==='gallery'?layout:'classic'});watchContacts();
 if(catalog&&(params.get('layout')||catalog.layout)==='martini'){
  try{
@@ -36,4 +39,4 @@ if(catalog&&(params.get('layout')||catalog.layout)==='martini'){
  }
 }else (await import('./classic.js')).startClassic(catalog,mode);
 // Seasonal theme (CMS: Design > Seasonal theme): lights, gift-box cards and snow on top of whichever design started. A page without it never loads xmas.js.
-if(catalog?.holiday==='xmas')import('./xmas.js').then(module=>module.startXmas({snow:catalog.snow!==false,accent:catalog.theme?.button})).catch(console.error);
+if(catalog?.holiday==='xmas')import('./xmas.js').then(module=>module.startXmas({snow:catalog.snow!==false,accent:catalog.box?.color||catalog.theme?.button,own:!!catalog.box?.color,ribbon:catalog.box?.ribbon})).catch(console.error);

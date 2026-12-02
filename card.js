@@ -17,7 +17,8 @@ export const noteOf=product=>GENERIC_NOTE.test(product.note||'')?'':(product.not
 // The business is Reka unless a profile is passed (brand.js has the profiles).
 export const waHref=(text,profile=BRANDS.reka)=>brandWaHref(profile,text);
 export const cardStyleName=style=>({slate:'slate',ornate:'ornate',classic:'classic',custom:'custom',standard:'slate',compact:'slate',poster:'slate',minimal:'classic'})[style]||'slate';
-export const orderDetail=(product,selection)=>[product.name,noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
+export const codeOf=product=>product.code?'Kodi: '+product.code:'';
+export const orderDetail=(product,selection)=>[product.name,codeOf(product),noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
 export const orderURL=(product,selection,profile=BRANDS.reka)=>brandOrderURL(profile,orderDetail(product,selection),pageLink(product));
 
 // Discounts. The price row of a card or popup: the price alone, or the old price struck through next to the discounted one.
