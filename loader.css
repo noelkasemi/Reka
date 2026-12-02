@@ -27,6 +27,8 @@
 .cat .eyes{transform-origin:100px 80px;animation:rl-blink 4s infinite}
 .cat .yarn{transform-origin:164px 150px;animation:rl-roll 1.7s ease-in-out infinite alternate}
 .cat.still *{animation:none!important}
+.cat .hat{display:none}
+html[data-xmas] .cat .hat{display:inline}   /* Santa hat on the CMS cat from 1 December to 2 January (set in admin.html) */
 
 @keyframes rl-tilt{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
 @keyframes rl-swish{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(13deg)}}
