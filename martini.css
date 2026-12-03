@@ -266,3 +266,8 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-qty-in{width:52px;height:44px;border:0;background:none;color:var(--ink);text-align:center;font:800 16px var(--font-body,Nunito,sans-serif)}
 .m-qty-btn:focus-visible,.m-qty-in:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
 .m-item .m-qty-label{display:none}.m-item .m-qty{justify-content:flex-start;margin-top:6px}.m-item .m-qty-btn{width:34px;height:34px}.m-item .m-qty-in{width:40px;height:34px;font-size:14px}
+
+/* Out of stock: the product stays, at the bottom, with a band on its photo; the order button is grey and does nothing. */
+.m-soldout{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;padding:7px 10px;border-radius:8px;background:rgba(20,20,20,.88);color:#fff;font:800 .72rem/1.1 var(--font-body,Nunito,sans-serif);letter-spacing:.05em;text-align:center;text-transform:uppercase;pointer-events:none}
+.m-card.is-soldout .m-ph img,:has(>.m-soldout) img{filter:grayscale(.85);opacity:.6}
+.m-btn.is-soldout,.m-btn.mint.is-soldout{background:#d0d0cb!important;border-color:#d0d0cb!important;color:#6e6e68!important;box-shadow:none!important;filter:none;transform:none;cursor:not-allowed;pointer-events:none}

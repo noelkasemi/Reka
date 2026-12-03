@@ -109,6 +109,10 @@ export const photoPaths=product=>[...(Array.isArray(product?.more)?product.more:
 // Extra words for the order message: only the custom properties ("Material: Steel"); size and colour are added by the callers as before.
 export const orderParts=(product,selection)=>propertiesOf(product).filter(item=>item.key.startsWith('p:')).map(item=>[item.name,selectedOf(selection,item.key)]).filter(([,value])=>value).map(([name,value])=>name+': '+value);
 // Quantity: how many pieces the customer asks for (a whole number from 1 to 999). It is part of the selection (selection.qty, absent = 1) and is kept with a saved list.
+// Out of stock (CMS: "Out of stock"): the product stays on the page after the ones that can be ordered, with a badge, and its order button cannot be used.
+export const isSoldOut=product=>product?.soldOut===true;
+// The page order: what can be ordered first, each group by the owner's priority (the sort is stable, so equal priorities keep the catalogue order).
+export const byStock=(a,b)=>Number(isSoldOut(a))-Number(isSoldOut(b))||(b.priority||0)-(a.priority||0);
 export const MAX_QTY=999;
 export const cleanQty=value=>{const count=Math.floor(Number(value));return Number.isFinite(count)?Math.min(MAX_QTY,Math.max(1,count)):1};
 export const qtyOf=selection=>cleanQty(selection?.qty);

@@ -3,7 +3,7 @@ import {element,imageURL} from './theme.js';
 import {BRANDS,waHref as brandWaHref,orderURL as brandOrderURL,pageLink} from './brand.js';
 import {priceOf,formatPrice} from './price.js';
 import {customCardVars} from './customcard.js';
-import {MAX_QTY,cleanQty,qtyOf,qtyText,cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,allCodes,codeFor,orderVars,choiceParams,hasPopupChoices,priceFor,hasOptionPrices,cardKey,visibleValues,imagesOf} from './properties.js';
+import {MAX_QTY,cleanQty,qtyOf,qtyText,cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,allCodes,codeFor,orderVars,choiceParams,hasPopupChoices,priceFor,hasOptionPrices,cardKey,visibleValues,imagesOf,isSoldOut} from './properties.js';
 import {itemOf,orderItemOf,trackLink} from './track.js';
 export {cleanSize,initialSelection};   // the size/selection rules live in properties.js (shared with the server and the CMS)
 
@@ -41,6 +41,14 @@ export function qtyStepper(selection,onChange,prefix='qty'){
 }
 // One line of the saved list's message: the order detail, then "Sasia: N" when more than one.
 export const listLine=(product,selection)=>[orderDetail(product,selection),qtyText(selection)].filter(Boolean).join(' · ');
+// Out of stock: the badge on the photo, and the order button turned into a grey one that does nothing (no link, no click, out of the tab order).
+export function soldOutBadge(cls='soldout'){const badge=element('span','Jashtë stokut',cls);badge.setAttribute('role','status');return badge}
+export function lockOrder(button){
+ button.removeAttribute('href');button.removeAttribute('target');button.removeAttribute('rel');
+ button.setAttribute('role','link');button.setAttribute('aria-disabled','true');button.setAttribute('aria-label','Produkti nuk është në stok');button.tabIndex=-1;
+ button.classList.add('is-soldout');button.onclick=event=>event.preventDefault();
+ return button;
+}
 export const orderURL=(product,selection,profile=BRANDS.reka)=>brandOrderURL(profile,orderDetail(product,selection),pageLink(product,choiceParams(product,selection)),orderVars(product,selection,{note:noteOf(product)}));
 
 // Discounts. The price row of a card or popup: the price alone, or the old price struck through next to the discounted one.
@@ -153,7 +161,7 @@ export function createCard(product,{style='slate',selection=initialSelection(pro
  const choices=hasPopupChoices(product);   // a colour or a custom property to choose: the order button opens the popup, where it is chosen
  const order=element('a','','order'),label=element('span',choices&&onOpen?(product.colors.length?'Zgjidh ngjyrën':'Zgjidh opsionet'):'Porosit');
  order.innerHTML=ORDER_ICON;order.append(label);order.target='_blank';order.rel='noopener';
- const once=()=>({...selection,qty:1}),update=()=>{order.href=orderURL(product,once(),brand);order.setAttribute('aria-label','Porosit '+orderDetail(product,selection)+' në WhatsApp')};   // the card orders one piece, whatever the popup's counter says
+ const sold=isSoldOut(product),once=()=>({...selection,qty:1}),update=()=>{if(sold)return;order.href=orderURL(product,once(),brand);order.setAttribute('aria-label','Porosit '+orderDetail(product,selection)+' në WhatsApp')};   // the card orders one piece, whatever the popup's counter says
  // Image and title open the full view; products with colors send the order button there too, since the color is picked in the full view.
  if(onOpen){
   picture.classList.add('is-link');picture.tabIndex=0;picture.setAttribute('role','button');picture.setAttribute('aria-label','Shiko detajet: '+product.name);
@@ -161,10 +169,11 @@ export function createCard(product,{style='slate',selection=initialSelection(pro
   title.classList.add('is-link');title.onclick=()=>onOpen(product);
   if(choices)order.onclick=event=>{event.preventDefault();onOpen(product)};
  }
- if(!(choices&&onOpen))trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,once())]}));   // a card that only opens the popup is no order
+ if(!sold&&!(choices&&onOpen))trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,once())]}));   // a card that only opens the popup is no order
  const note=element('p',subtitle(product),'card-note');
  const prices=priceSync(product,selection,{placePrice:row=>note.after(row),placeBadge:badge=>picture.append(badge)});   // the price row and the badge follow the selected option
  body.append(title,note,buildOptions(product,selection,()=>{update();showPhoto();prices.refresh();onSelect?.()},{compact:true}),order);
  if(prices.row)note.after(prices.row);if(prices.badge)picture.append(prices.badge);
- update();card.append(picture,body);return card;
+ update();if(sold){lockOrder(order);card.classList.add('is-soldout');picture.append(soldOutBadge())}
+ card.append(picture,body);return card;
 }

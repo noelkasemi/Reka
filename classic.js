@@ -1,7 +1,7 @@
 import {applyTheme,element,loadCatalog,imageURL} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {qtyStepper,buildOptions,cardStyleName,categoryNames,codeLine,createCard,initialSelection,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip} from './card.js';
-import {photoOf,propertyText,descriptionFor,hasRuleText,allCodes,restoreSelection} from './properties.js';
+import {qtyStepper,buildOptions,cardStyleName,categoryNames,codeLine,createCard,initialSelection,lockOrder,noteOf,orderURL,preloadPhotos,priceSync,soldOutBadge,thumbStrip} from './card.js';
+import {photoOf,propertyText,descriptionFor,hasRuleText,allCodes,restoreSelection,isSoldOut,byStock} from './properties.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {BRANDS,profileOf,documentTitle,heroOf,generalURL,logoMarkup,linkedProductId,linkedChoice} from './brand.js';
 import {customCardOf} from './customcard.js';
@@ -55,7 +55,7 @@ function showEmpty(title,text,action,handler){
 
 // Spotlight: products marked featured in the CMS (max 4), topped up with the highest-priority products so the grid is always full.
 function renderSpotlight(){
- const row=$('#spot'),featured=products.filter(product=>product.featured).slice(0,4),picks=[...featured,...products.filter(product=>!featured.includes(product))].slice(0,4);
+ const row=$('#spot'),open=products.some(product=>!isSoldOut(product))?products.filter(product=>!isSoldOut(product)):products,featured=open.filter(product=>product.featured).slice(0,4),picks=[...featured,...open.filter(product=>!featured.includes(product))].slice(0,4);   // never one that is out of stock
  row.replaceChildren();row.hidden=!picks.length;
  for(const product of picks){
   const card=element('button','','spot-card'),picture=element('span','','spot-img'),image=element('img');
@@ -77,8 +77,8 @@ function openSheet(product){
  preloadPhotos(product);
  const strip=thumbStrip(product,path=>{shown=imageURL(path);image.src=shown});if(strip){picture.classList.add('has-thumbs');picture.append(strip)}   // the extra photos of the product
  const prices=priceSync(product,selection,{placePrice:row=>anchor.after(row),placeBadge:badge=>picture.append(badge)});if(prices.badge)picture.append(prices.badge);
- const order=element('a','','order');order.target='_blank';order.rel='noopener';order.append(element('span','Porosit në WhatsApp'));trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
- const update=()=>{order.href=orderURL(product,selection,brand)};update();
+ const order=element('a','','order');order.target='_blank';order.rel='noopener';order.append(element('span','Porosit në WhatsApp'));const sold=isSoldOut(product);if(!sold)trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
+ const update=()=>{if(!sold)order.href=orderURL(product,selection,brand)};update();
  const body=element('div','','sheet-body');
  body.append(element('p',product.category,'sheet-cat'),element('h2',product.name));
  if(noteOf(product))body.append(element('p',noteOf(product),'sheet-note'));
@@ -87,7 +87,8 @@ function openSheet(product){
  if(prices.row)body.append(prices.row);
  const desc=product.description||hasRuleText(product)?element('p',descriptionFor(product,selection),'sheet-desc'):null;   // an option can have its own description (a rule's text)
  if(desc){desc.hidden=!desc.textContent;body.append(desc)}
- body.append(buildOptions(product,selection,()=>{update();code.sync();showPhoto();prices.refresh();if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}}),qtyStepper(selection,update),order);
+ body.append(buildOptions(product,selection,()=>{update();code.sync();showPhoto();prices.refresh();if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}}),...(sold?[]:[qtyStepper(selection,update)]),order);
+ if(sold){lockOrder(order);picture.append(soldOutBadge())}
  const inner=element('div','','sheet-inner');inner.append(picture,body);
  sheet.replaceChildren(inner);sheet.showModal();
  sheet.onclose=()=>{const old=nodes.get(product.id);if(old)old.replaceWith(cardFor(product))};
@@ -128,7 +129,7 @@ try{
  custom=customCardOf(catalog);if(style==='custom'&&!custom)style='slate';
  if(look.toggle){const wa=$('.wa-pill'),group=element('div','','top-actions');wa.replaceWith(group);group.append(modeButton({dark:dark0,onToggle:dark=>{saveChoice(MODE_KEY,dark?'dark':'light');paint(dark)}}),wa)}
  document.title=documentTitle(brand,{design:'classic',mode,name:catalog.name});renderHero(heroOf(brand,mode,catalog.texts));
- products=catalog.products.filter(product=>product.visible).sort((a,b)=>b.priority-a.priority);
+ products=catalog.products.filter(product=>product.visible).sort(byStock);
  const names=order=categoryNames(catalog,products);
  for(const name of ['',...names]){
   const button=element('button','','');button.type='button';button.dataset.name=name;button.setAttribute('aria-pressed',String(name===category));

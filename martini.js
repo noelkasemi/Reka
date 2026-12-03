@@ -3,8 +3,8 @@
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,luminance,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {MARK_SVG,linkedProductId,linkedChoice} from './brand.js';
-import {qtyStepper,codeLine,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
-import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText} from './properties.js';
+import {qtyStepper,codeLine,lockOrder,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutBadge,syncOptions,thumbStrip} from './card.js';
+import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText,isSoldOut,byStock} from './properties.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {markedProducts} from './links.js';
 import {playLink} from './linkfx.js';
@@ -57,9 +57,10 @@ export function createMartiniCard(product,{index=0,saved=false,selection=initial
  const pack=noteOf(product)||sizesLine(product);
  const text=E('span','m-tx',E('span','m-cat',product.category),E('span','m-nm',product.name));if(pack)text.append(E('span','m-pk',pack));
  const badge=saleBadge(product,'m-sale',selection);if(badge)photo.append(badge);
+ const sold=isSoldOut(product);if(sold){card.classList.add('is-soldout');photo.append(soldOutBadge('m-soldout'))}
  const price=priceBlock(product,'m-price',selection);if(price)text.insertBefore(price,text.querySelector('.m-pk'));
  open.append(photo,text);open.onclick=()=>onOpen?.(product);card.append(open);
- if(onSave){
+ if(onSave&&!sold){
   const heart=E('button','m-heart',svg(ICON.heart));heart.type='button';heart.dataset.save=product.id;
   heart.setAttribute('aria-label','Ruaj '+product.name+' në listë');heart.setAttribute('aria-pressed',String(saved));
   heart.onclick=event=>{event.stopPropagation();onSave(product);heart.classList.remove('pop');void heart.offsetWidth;heart.classList.add('pop')};
@@ -85,7 +86,7 @@ export function createMartiniMock(stage,{theme,products,cards=products.slice(0,2
 export async function startMartini(catalog){
  for(const link of [...document.querySelectorAll('link[rel=stylesheet]')])if(!/loader\.css/.test(link.getAttribute('href'))&&!link.hasAttribute('data-fonts'))link.remove();
  await martiniStyles();
- const products=catalog.products.filter(product=>product.visible).sort((a,b)=>b.priority-a.priority);
+ const products=catalog.products.filter(product=>product.visible).sort(byStock);
  const texts=martiniTexts(catalog),names=categoryNames(catalog,products),reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  document.title=MARTINI.name+' — Katalogu i produkteve';
  const root=E('div','m');document.body.className='';document.body.removeAttribute('style');document.body.replaceChildren(root);
@@ -94,7 +95,7 @@ export async function startMartini(catalog){
  const byId=new Map(products.map(product=>[product.id,product])),KEY='martini-list-'+(sharedSlug()||'martini'),selections=new Map();
  let store=null;try{store=localStorage}catch{}   // even reading `localStorage` can throw when storage is blocked
  const selectionOf=product=>{if(!selections.has(product.id))selections.set(product.id,initialSelection(product));return selections.get(product.id)};
- const savedItems=readList(store,KEY,new Set(byId.keys()));
+ const savedItems=readList(store,KEY,new Set(products.filter(product=>!isSoldOut(product)).map(product=>product.id)));   // a product that ran out since it was saved is dropped
  for(const item of savedItems)selections.set(item.id,restoreSelection(byId.get(item.id),item));   // a size, colour or custom value that no longer exists falls back to the first
  let list=savedItems.map(item=>item.id);
  const persist=()=>saveList(store,KEY,list.map(id=>({id,...selectionOf(byId.get(id))})));
@@ -264,13 +265,14 @@ export async function startMartini(catalog){
   if(prices.row)body.append(prices.row);
   const textNodes=({specs,text})=>{const nodes=[];if(specs.length){const dl=E('dl','m-specs');for(const [label,value] of specs)dl.append(E('div','',E('dt','',label),E('dd','',value)));nodes.push(dl)}if(text)nodes.push(E('p','m-desc',text));return nodes};
   const textHost=hasRuleText(product)?E('div','m-info'):body;if(textHost!==body)body.append(textHost);textHost.append(...textNodes(first));   // redrawn when an option has its own description
-  const order=E('a','m-btn mint',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
-  const update=()=>{order.href=orderURL(product,selection);order.setAttribute('aria-label','Porosit '+orderLine(product,selection)+' në WhatsApp')};update();
+  const order=E('a','m-btn mint',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';const sold=isSoldOut(product);if(!sold)trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
+  const update=()=>{if(sold)return;order.href=orderURL(product,selection);order.setAttribute('aria-label','Porosit '+orderLine(product,selection)+' në WhatsApp')};update();
   const changed=()=>{update();code.sync();showPhoto();prices.refresh();syncOptions(body,product,selection);if(textHost!==body)textHost.replaceChildren(...textNodes(readText()))};
   for(const item of propertiesOf(product))if(item.values.length>1)body.append(choice(product,item.values,selection,item.key,item.name,changed));   // in the owner's order (sizes, colours, custom by default)
   syncOptions(body,product,selection);
   const save=E('button','m-btn ghost m-save',svg(ICON.heart),E('span','','Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
-  body.append(qtyStepper(selection,()=>{update();persist()},'m-qty'),E('div','m-acts',order,save));
+  body.append(...(sold?[]:[qtyStepper(selection,()=>{update();persist()},'m-qty')]),E('div','m-acts',order,...(sold?[]:[save])));
+  if(sold){lockOrder(order);photo.append(soldOutBadge('m-soldout'))}
   sheet.setAttribute('aria-labelledby','m-sh-name');sheet.removeAttribute('aria-label');
   sheet.replaceChildren(E('div','m-sheet-in',photo,body));sync();
  }
