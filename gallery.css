@@ -287,3 +287,20 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
 
 /* product code line in the product window */
 .g-code{margin:2px 0 8px;font:600 12px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;opacity:.65}
+
+/* Quantity counter (− 1 +): in the product sheet and on each row of the list */
+.g-qty{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+.g-qty-label{font:600 11px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--gMuted)}
+.g-qty-box{display:inline-flex;align-items:center;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--gLine);overflow:hidden}
+.g[data-skin=bars] .g-qty-box{border-radius:10px}
+.g-qty-btn{width:44px;height:44px;border:0;background:none;color:var(--gInk);font:500 20px var(--body);cursor:pointer}
+.g-qty-btn:disabled{opacity:.35;cursor:default}
+.g-qty-in{width:52px;height:44px;border:0;background:none;color:var(--gInk);text-align:center;font:600 16px var(--body)}
+.g-qty-btn:focus-visible,.g-qty-in:focus-visible{outline:2px solid var(--gAccent);outline-offset:-3px}
+.g-item .g-qty-label{display:none}.g-item .g-qty{justify-content:flex-start;margin-top:6px}.g-item .g-qty-btn{width:34px;height:34px}.g-item .g-qty-in{width:40px;height:34px;font-size:14px}
+
+/* Out of stock: the product stays, at the bottom, with a band on its photo; the order button is grey and does nothing. */
+.g-soldout{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;padding:7px 10px;border-radius:99px;background:rgba(20,20,20,.88);color:#fff;font:700 12px/1.1 var(--body);letter-spacing:.05em;text-align:center;text-transform:uppercase;pointer-events:none}
+.g-card.is-soldout .g-img,:has(>.g-soldout) img{filter:grayscale(.85);opacity:.6}
+.g-btn.is-soldout,.g-btn.primary.is-soldout{background:#d0d0cb!important;color:#6e6e68!important;box-shadow:none!important;filter:none;transform:none;cursor:not-allowed;pointer-events:none}
+.g-sheet-tile .g-soldout{top:12px;bottom:auto;left:50%;right:auto;width:max-content;transform:translateX(-50%)}   /* in the popup the bottom holds the counter */
