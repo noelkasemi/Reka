@@ -45,8 +45,10 @@ function contextOf(){
  return Object.fromEntries(Object.entries(found).filter(([,value])=>value));
 }
 // What an order is worth in the Google "purchase" event: one per tap (a new transaction id each time), value = listed price x quantity of every item.
+// Google Analytics has no Lek, so the amounts (in Lek) are sent under the property's own currency code, USD: Google never converts them, and the CMS Reports label them as Lek.
 let taps=0;
-export const purchaseOf=items=>({transaction_id:(common.visitor||'anon')+'-'+Date.now().toString(36)+'-'+(++taps).toString(36),currency:'ALL',value:items.reduce((sum,item)=>sum+(Number(item.price)||0)*(Number(item.quantity)||1),0),items});
+export const GA_CURRENCY='USD';
+export const purchaseOf=items=>({transaction_id:(common.visitor||'anon')+'-'+Date.now().toString(36)+'-'+(++taps).toString(36),currency:GA_CURRENCY,value:items.reduce((sum,item)=>sum+(Number(item.price)||0)*(Number(item.quantity)||1),0),items});
 // One product the way GA4's item reports want it: id, name, category and the chosen size, colour and options.
 export const itemOf=(product,selection={})=>{
  const variant=[selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
