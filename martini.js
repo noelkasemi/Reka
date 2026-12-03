@@ -208,8 +208,8 @@ export async function startMartini(catalog){
 
  /* ---------- dialogs: product sheet and the list drawer ---------- */
  const openers=new Map();
- const open=dialog=>{openers.set(dialog,document.activeElement);dialog.showModal();const show=()=>dialog.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(show));setTimeout(()=>{if(dialog.open)show()},150);sync()};   // the timer too: a phone browser that holds back animation frames must not leave the window invisible
- const close=dialog=>{if(!dialog.open)return;dialog.classList.remove('on');setTimeout(()=>dialog.close(),reduceMotion()?0:260)};
+ const open=dialog=>{openers.set(dialog,document.activeElement);dialog.showModal();sync()};   // the window is visible as soon as it is open (the slide-in is a CSS animation only)
+ const close=dialog=>{if(dialog.open)dialog.close()};   // at once: no waiting for an exit animation
  for(const dialog of [sheet,drawer]){
   dialog.addEventListener('cancel',event=>{event.preventDefault();close(dialog)});
   dialog.addEventListener('click',event=>{if(event.target===dialog)close(dialog)});
