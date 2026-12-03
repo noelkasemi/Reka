@@ -109,11 +109,16 @@ function gifts(root){
  watcher.observe(host,{childList:true,subtree:true});watchers.set(host,watcher);
 }
 
+// On a light page a white flake would vanish, so there each flake is a white dot with a soft cool-grey shadow (no outline). Drawn once to a small sprite, then scaled per flake.
+const softFlake=()=>{
+ const s=64,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d');
+ g.shadowColor='rgba(60,95,140,.75)';g.shadowBlur=11;g.shadowOffsetY=3;g.fillStyle='#fff';g.beginPath();g.arc(s/2,s/2-1.5,10,0,6.283);g.fill();return c;
+};
 // Snow: ~16-44 small flakes on one canvas (never over taps), drawn at 30 frames a second, paused while the tab is hidden.
 function flakes(host,fixed){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),list=[];
  canvas.className='xm-snow'+(fixed?' fix':'');canvas.setAttribute('aria-hidden','true');host.append(canvas);
- let w=1,h=1,id=0,last=0;
+ let w=1,h=1,id=0,last=0,soft;
  const fit=()=>{
   const box=fixed?{width:innerWidth,height:innerHeight}:host.getBoundingClientRect();
   w=canvas.width=Math.max(1,Math.round(box.width));h=canvas.height=Math.max(1,Math.round(box.height));
@@ -126,13 +131,13 @@ function flakes(host,fixed){
   const dt=Math.min(.1,(now-last)/1000);if(dt<.033)return;last=now;
   if(document.querySelector('dialog[open]'))return;   // a product window covers the page: nothing to draw, nothing to pay for
   const mode=document.documentElement.dataset,dark=mode.look==='dark'||mode.theme==='dark';
-  // White flakes vanish on a light page, so there they get a clear blue outline and are a little bigger.
-  ctx.strokeStyle=dark?'rgba(80,110,150,.5)':'rgba(40,95,175,.95)';ctx.lineWidth=dark?1:1.4;
+  if(dark){ctx.strokeStyle='rgba(80,110,150,.5)';ctx.lineWidth=1}else soft??=softFlake();
   ctx.clearRect(0,0,w,h);
   for(const f of list){
    f.y+=f.v*dt;f.s+=dt*.9;f.x+=Math.sin(f.s)*10*dt;
    if(f.y>h+4){f.y=-4;f.x=Math.random()*w}
-   ctx.globalAlpha=dark?f.a:Math.min(1,f.a+.3);ctx.beginPath();ctx.arc(f.x,f.y,dark?f.r:f.r*1.3,0,6.283);ctx.fill();ctx.stroke();
+   if(dark){ctx.globalAlpha=f.a;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fill();ctx.stroke()}
+   else{const z=f.r*4.2;ctx.globalAlpha=Math.min(1,f.a+.3);ctx.drawImage(soft,f.x-z,f.y-z,z*2,z*2)}   // core radius = 1.3 x the flake, shadow around it
   }
  };
  addEventListener('resize',fit);
