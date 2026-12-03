@@ -4,6 +4,8 @@
 // The pages call startXmas() when the catalogue has holiday:"xmas"; the CMS calls it for itself in December and until 2 January, and dress() for the Design preview.
 const HEADERS='.top,.g-top,.m-top,.a-top',LOGOS='.logo,.g-logo,.m-logo',CARDS='.card,.g-card,.m-card',KEY='xmasSnow';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Phones and touch screens: no lid delay, no sparkles and no flying window. The product window just slides up at once, which is also much lighter for the phone.
+const lite=()=>matchMedia('(pointer:coarse),(max-width:640px)').matches;
 export const xmasSeason=(day=new Date())=>day.getMonth()===11||day.getMonth()===0&&day.getDate()<=2;
 let sheet;
 const css=()=>sheet??=new Promise(done=>{document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:new URL('./xmas.css',import.meta.url).href,onload:done,onerror:done}))});
@@ -54,7 +56,7 @@ const GIFT='<i class="xm-gift" aria-hidden="true"><b class="xm-bs"></b><span cla
 const BITS=['❄','✦','✧','❅','★'],BITCOLORS=['#fff','#ffd76a','#ff8fa3','#bfe3ff','#fff'];
 function boxes(root){for(const card of root.querySelectorAll(CARDS))if(!card.closest('dialog')&&!card.querySelector(':scope>.xm-gift'))card.insertAdjacentHTML('beforeend',GIFT)}
 function burst(card,count=10){
- const host=card.querySelector(':scope>.xm-gift');if(!host||reduced())return;
+ const host=card.querySelector(':scope>.xm-gift');if(!host||reduced()||lite())return;
  host.querySelector('.xm-burst')?.remove();
  const bits=[...Array(count)].map((_,i)=>{const angle=-Math.PI/2+(Math.random()-.5)*2.6,far=34+Math.random()*50;return `<s style="--dx:${Math.round(Math.cos(angle)*far)}px;--dy:${Math.round(Math.sin(angle)*far-8)}px;--r:${Math.round(Math.random()*360-180)}deg;--c:${BITCOLORS[i%5]};--z:${9+Math.round(Math.random()*7)}px;animation-delay:${(Math.random()*.12).toFixed(2)}s">${BITS[i%5]}</s>`}).join('');
  host.insertAdjacentHTML('beforeend',`<i class="xm-burst">${bits}</i>`);
@@ -85,7 +87,7 @@ function arm(){
  });
  // click: the lid lifts off first, then the click goes on and opens the product window; buttons inside the card act at once
  document.addEventListener('click',event=>{
-  if(event.__xm||!document.documentElement.dataset.holiday)return;
+  if(event.__xm||!document.documentElement.dataset.holiday||lite())return;
   const card=event.target.closest?.(CARDS);
   if(!card||card.closest('dialog')||!card.querySelector(':scope>.xm-gift'))return;
   last={card,at:performance.now()};
@@ -95,7 +97,7 @@ function arm(){
   const target=event.target,again=new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,clientX:event.clientX,clientY:event.clientY});again.__xm=true;
   setTimeout(()=>(target.isConnected?target:card).dispatchEvent(again),LID);
  },true);
- new MutationObserver(list=>{for(const change of list){const dialog=change.target;if(dialog.tagName==='DIALOG'&&dialog.open&&last&&performance.now()-last.at<LID+2500&&!reduced()){const card=last.card;last=null;fly(dialog,card)}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+ new MutationObserver(list=>{for(const change of list){const dialog=change.target;if(dialog.tagName==='DIALOG'&&dialog.open&&last&&performance.now()-last.at<LID+2500&&!reduced()&&!lite()){const card=last.card;last=null;fly(dialog,card)}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 }
 const watchers=new WeakMap();
 function gifts(root){
@@ -117,16 +119,20 @@ function flakes(host,fixed){
   w=canvas.width=Math.max(1,Math.round(box.width));h=canvas.height=Math.max(1,Math.round(box.height));
   const count=Math.max(16,Math.min(44,Math.round(w*h/28000)));
   while(list.length<count)list.push({x:Math.random()*w,y:Math.random()*h,r:.9+Math.random()*1.9,v:14+Math.random()*22,s:Math.random()*6.3,a:.55+Math.random()*.4});
-  list.length=count;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(80,110,150,.5)';ctx.lineWidth=1;
+  list.length=count;ctx.fillStyle='#fff';
  };
  const tick=now=>{
   id=requestAnimationFrame(tick);
   const dt=Math.min(.1,(now-last)/1000);if(dt<.033)return;last=now;
+  if(document.querySelector('dialog[open]'))return;   // a product window covers the page: nothing to draw, nothing to pay for
+  const mode=document.documentElement.dataset,dark=mode.look==='dark'||mode.theme==='dark';
+  // White flakes vanish on a light page, so there they get a clear blue outline and are a little bigger.
+  ctx.strokeStyle=dark?'rgba(80,110,150,.5)':'rgba(40,95,175,.95)';ctx.lineWidth=dark?1:1.4;
   ctx.clearRect(0,0,w,h);
   for(const f of list){
    f.y+=f.v*dt;f.s+=dt*.9;f.x+=Math.sin(f.s)*10*dt;
    if(f.y>h+4){f.y=-4;f.x=Math.random()*w}
-   ctx.globalAlpha=f.a;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fill();ctx.stroke();
+   ctx.globalAlpha=dark?f.a:Math.min(1,f.a+.3);ctx.beginPath();ctx.arc(f.x,f.y,dark?f.r:f.r*1.3,0,6.283);ctx.fill();ctx.stroke();
   }
  };
  addEventListener('resize',fit);

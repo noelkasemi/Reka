@@ -184,6 +184,7 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
 /* product sheet */
 .g dialog{padding:0;border:0;color:var(--gInk);background:var(--gBg);max-width:none;max-height:none}
 .g dialog::backdrop{background:rgba(6,9,8,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+@media(pointer:coarse),(max-width:640px){.g dialog::backdrop{background:rgba(6,9,8,.74);-webkit-backdrop-filter:none;backdrop-filter:none}}   /* phones: a plain veil, no costly blur of the page */
 .g-sheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-height:94dvh;overflow:hidden;border-radius:28px 28px 0 0;transform:translateY(102%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .g-sheet.on{transform:none}
 .g-sheet-in{display:grid;grid-template-columns:minmax(0,1fr);max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
