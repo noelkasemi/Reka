@@ -206,7 +206,7 @@ export async function startGallery(catalog,mode){
  };
 
  /* ---------- dialogs ---------- */
- const open=dialog=>{dialog.showModal();requestAnimationFrame(()=>requestAnimationFrame(()=>dialog.classList.add('on')));sync()};
+ const open=dialog=>{dialog.showModal();const show=()=>dialog.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(show));setTimeout(()=>{if(dialog.open)show()},150);sync()};   // the timer too: a phone browser that holds back animation frames must not leave the window invisible
  const close=dialog=>{if(!dialog.open)return;dialog.classList.remove('on');setTimeout(()=>{dialog.close();sync()},260)};
  for(const dialog of [sheet,drawer]){dialog.addEventListener('cancel',event=>{event.preventDefault();close(dialog)});dialog.addEventListener('click',event=>{if(event.target===dialog)close(dialog)})}
 

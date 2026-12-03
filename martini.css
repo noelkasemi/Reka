@@ -89,18 +89,18 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-bar{position:sticky;top:var(--hh);z-index:20;background:var(--paper);background:color-mix(in srgb,var(--paper) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-block:1px solid var(--line)}
 .m-chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 12px;margin-inline:-16px;scrollbar-width:none;scroll-snap-type:x proximity}
 .m-chips::-webkit-scrollbar{display:none}
-.m-chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper-2);color:var(--ink);font-weight:700;white-space:nowrap;scroll-snap-align:start}
+.m-chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);border-color:color-mix(in srgb,var(--ink) 32%,transparent);background:var(--paper-2);background:var(--surface,var(--paper-2));color:var(--ink);font-weight:700;white-space:nowrap;scroll-snap-align:start}   /* a clear outline and a lighter fill: on a phone the chips must stand out from the bar behind them */
 .m-chip small{font-size:.78rem;font-weight:700;opacity:.75}
-.m-chip[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--on-mint)}
+.m-chip[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--on-mint);box-shadow:0 2px 8px color-mix(in srgb,var(--mint) 50%,transparent)}
 .m-chip[aria-pressed=true] small{opacity:.85}
 @media(min-width:900px){.m-chips{margin-inline:-8px;padding-inline:8px;gap:6px}.m-chip{padding:0 10px;gap:6px;font-size:.9rem}}   /* room for focus rings; the row scrolls sideways instead of wrapping */
 
 /* ===== Catalogue ===== */
 .m-main{padding:8px 0 24px}
 .m-block{margin-top:30px}
-.m-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.m-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:16px;border-bottom:2px solid var(--mint)}
 .m-dia{width:10px;height:10px;background:var(--mint);transform:rotate(45deg);flex:none}
-.m-head h2{min-width:0;font:800 .85rem/1.2 var(--font-body,Nunito,sans-serif);letter-spacing:.2em;text-transform:uppercase;overflow-wrap:anywhere}
+.m-head h2{min-width:0;font:800 1rem/1.2var(--font-body,Nunito,sans-serif);letter-spacing:.2em;text-transform:uppercase;overflow-wrap:anywhere}
 .m-head .m-n{color:var(--muted);font-weight:700;font-size:.85rem}
 .m-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:640px){.m-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
@@ -113,7 +113,7 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-ph.empty{display:grid;place-items:center;background:var(--paper-2)}
 .m-ph.empty::after{content:attr(data-initial);font:600 3rem var(--font-heading,Fraunces,Georgia,serif);color:var(--mint-deep)}
 .m-tx{display:flex;flex-direction:column;gap:5px;padding:12px 14px 14px;flex:1;min-width:0}
-.m-cat{font:800 .68rem/1.2 var(--font-body,Nunito,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--mint-deep);overflow-wrap:anywhere}
+.m-cat{font:800 .72rem/1.2 var(--font-body,Nunito,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--mint-deep);color:color-mix(in srgb,var(--mint-deep) 78%,var(--ink));overflow-wrap:anywhere}
 .m-nm{font:700 .98rem/1.25 var(--font-body,Nunito,sans-serif);overflow-wrap:anywhere}
 .m-pk{margin-top:auto;align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--paper-2);color:var(--ink);font:700 .76rem var(--font-body,Nunito,sans-serif);max-width:100%;overflow-wrap:anywhere}
 .m-heart{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#17251d;box-shadow:0 2px 10px rgba(0,0,0,.18)}
@@ -163,6 +163,8 @@ html:has(.m dialog[open]){overflow:hidden}
 /* ===== Product sheet and list drawer ===== */
 .m-sheet,.m-drawer{padding:0;border:0;background:var(--surface);color:var(--ink);overflow:hidden}
 .m-sheet::backdrop,.m-drawer::backdrop{background:rgba(10,22,18,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* Phones: no blur behind a window or under the sticky bar (a blur of the whole page is costly and can leave a window blank on some phones); a plain darker veil instead. */
+@media(pointer:coarse),(max-width:640px){.m-sheet::backdrop,.m-drawer::backdrop{background:rgba(10,22,18,.74);-webkit-backdrop-filter:none;backdrop-filter:none}.m-bar{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}}
 .m-sheet{width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:28px 28px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.35);transform:translateY(40px);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
 .m-sheet.on{transform:none;opacity:1}
 .m-sheet[open]{display:flex;flex-direction:column}
