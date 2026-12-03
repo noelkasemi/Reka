@@ -1,8 +1,8 @@
 import {applyTheme,element,loadCatalog,imageURL} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {buildOptions,cardStyleName,categoryNames,codeLine,createCard,initialSelection,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip} from './card.js';
+import {qtyStepper,buildOptions,cardStyleName,categoryNames,codeLine,createCard,initialSelection,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip} from './card.js';
 import {photoOf,propertyText,descriptionFor,hasRuleText,allCodes,restoreSelection} from './properties.js';
-import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
+import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {BRANDS,profileOf,documentTitle,heroOf,generalURL,logoMarkup,linkedProductId,linkedChoice} from './brand.js';
 import {customCardOf} from './customcard.js';
 import {linkedCode,linkedProducts} from './links.js';
@@ -77,7 +77,7 @@ function openSheet(product){
  preloadPhotos(product);
  const strip=thumbStrip(product,path=>{shown=imageURL(path);image.src=shown});if(strip){picture.classList.add('has-thumbs');picture.append(strip)}   // the extra photos of the product
  const prices=priceSync(product,selection,{placePrice:row=>anchor.after(row),placeBadge:badge=>picture.append(badge)});if(prices.badge)picture.append(prices.badge);
- const order=element('a','','order');order.target='_blank';order.rel='noopener';order.append(element('span','Porosit në WhatsApp'));trackLink(order,'whatsapp_order',()=>({items:[itemOf(product,selection)]}));
+ const order=element('a','','order');order.target='_blank';order.rel='noopener';order.append(element('span','Porosit në WhatsApp'));trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
  const update=()=>{order.href=orderURL(product,selection,brand)};update();
  const body=element('div','','sheet-body');
  body.append(element('p',product.category,'sheet-cat'),element('h2',product.name));
@@ -87,7 +87,7 @@ function openSheet(product){
  if(prices.row)body.append(prices.row);
  const desc=product.description||hasRuleText(product)?element('p',descriptionFor(product,selection),'sheet-desc'):null;   // an option can have its own description (a rule's text)
  if(desc){desc.hidden=!desc.textContent;body.append(desc)}
- body.append(buildOptions(product,selection,()=>{update();code.sync();showPhoto();prices.refresh();if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}}),order);
+ body.append(buildOptions(product,selection,()=>{update();code.sync();showPhoto();prices.refresh();if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}}),qtyStepper(selection,update),order);
  const inner=element('div','','sheet-inner');inner.append(picture,body);
  sheet.replaceChildren(inner);sheet.showModal();
  sheet.onclose=()=>{const old=nodes.get(product.id);if(old)old.replaceWith(cardFor(product))};

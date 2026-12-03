@@ -3,9 +3,9 @@
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,luminance,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {MARK_SVG,linkedProductId,linkedChoice} from './brand.js';
-import {codeLine,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
+import {qtyStepper,codeLine,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
 import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText} from './properties.js';
-import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
+import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {linkedCode,linkedProducts} from './links.js';
 import {playLink} from './linkfx.js';
 import {MARTINI,MARTINI_DEFAULTS,MARTINI_PRESETS,MARTINI_TEXTS,martiniTheme,martiniTexts,martiniTokens,spotlightOf,searchProducts,categoryNames,groupByCategory,splitDescription,cleanSize,noteOf,orderLine,orderURL,listURL,generalURL,readList,saveList} from './martini-core.js';
@@ -264,13 +264,13 @@ export async function startMartini(catalog){
   if(prices.row)body.append(prices.row);
   const textNodes=({specs,text})=>{const nodes=[];if(specs.length){const dl=E('dl','m-specs');for(const [label,value] of specs)dl.append(E('div','',E('dt','',label),E('dd','',value)));nodes.push(dl)}if(text)nodes.push(E('p','m-desc',text));return nodes};
   const textHost=hasRuleText(product)?E('div','m-info'):body;if(textHost!==body)body.append(textHost);textHost.append(...textNodes(first));   // redrawn when an option has its own description
-  const order=E('a','m-btn mint',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[itemOf(product,selection)]}));
+  const order=E('a','m-btn mint',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
   const update=()=>{order.href=orderURL(product,selection);order.setAttribute('aria-label','Porosit '+orderLine(product,selection)+' në WhatsApp')};update();
   const changed=()=>{update();code.sync();showPhoto();prices.refresh();syncOptions(body,product,selection);if(textHost!==body)textHost.replaceChildren(...textNodes(readText()))};
   for(const item of propertiesOf(product))if(item.values.length>1)body.append(choice(product,item.values,selection,item.key,item.name,changed));   // in the owner's order (sizes, colours, custom by default)
   syncOptions(body,product,selection);
   const save=E('button','m-btn ghost m-save',svg(ICON.heart),E('span','','Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
-  body.append(E('div','m-acts',order,save));
+  body.append(qtyStepper(selection,()=>{update();persist()},'m-qty'),E('div','m-acts',order,save));
   sheet.setAttribute('aria-labelledby','m-sh-name');sheet.removeAttribute('aria-label');
   sheet.replaceChildren(E('div','m-sheet-in',photo,body));sync();
  }
@@ -281,7 +281,7 @@ export async function startMartini(catalog){
   const items=list.map(id=>byId.get(id)).filter(Boolean);
   const closeBtn=E('button','m-x','×');closeBtn.type='button';closeBtn.setAttribute('aria-label','Mbyll');closeBtn.onclick=()=>close(drawer);
   const rows=E('div','m-dl');
-  const send=E('a','m-btn mint',svg(ICON.chat),E('span','','Dërgo listën në WhatsApp'));send.target='_blank';send.rel='noopener';trackLink(send,'whatsapp_list',()=>items.length?{item_count:items.length,items:items.map(product=>itemOf(product,selectionOf(product)))}:null);
+  const send=E('a','m-btn mint',svg(ICON.chat),E('span','','Dërgo listën në WhatsApp'));send.target='_blank';send.rel='noopener';trackLink(send,'whatsapp_list',()=>items.length?{item_count:items.length,items:items.map(product=>orderItemOf(product,selectionOf(product)))}:null);
   const refreshSend=()=>{send.href=items.length?listURL(items.map(product=>({product,selection:selectionOf(product)}))):'#';send.setAttribute('aria-disabled',String(!items.length))};
   send.onclick=event=>{if(!items.length)event.preventDefault()};
   for(const product of items){
@@ -291,6 +291,7 @@ export async function startMartini(catalog){
    const pickers=propertiesOf(product).filter(item=>item.values.length>1);
    if(pickers.length){const controls=E('div','m-sel');for(const item of pickers)controls.append(pick(item.values,item.key,item.name));info.append(controls);syncOptions(controls,product,selection)}
    else info.append(E('span','m-sub',[noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ')||product.category));
+   info.append(qtyStepper(selection,()=>{persist();refreshSend()},'m-qty'));
    const remove=E('button','m-rm','×');remove.type='button';remove.setAttribute('aria-label','Hiq '+product.name);
    remove.onclick=()=>{toggleSave(product);renderDrawer();(drawer.querySelector('.m-rm')||drawer.querySelector('.m-x')).focus()};
    rows.append(E('div','m-item',thumb,info,remove));

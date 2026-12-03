@@ -2,7 +2,7 @@
 // Business details are fixed in this design on purpose: the CMS has no fields for them.
 import {contrast,luminance,fit,lighten} from './mode.js';
 import {BRANDS,MARTINI,waHref as brandWaHref,orderURL as brandOrderURL,listURL as brandListURL,generalURL as brandGeneralURL,pageLink} from './brand.js';
-import {cleanSize,orderParts,propertyText,allCodes,codeFor,orderVars,choiceParams} from './properties.js';
+import {cleanQty,qtyText,cleanSize,orderParts,propertyText,allCodes,codeFor,orderVars,choiceParams} from './properties.js';
 
 // The fixed details and the message wording live in brand.js (shared with the other designs and the CMS); this file re-exports what the Martini design uses.
 export {MARTINI};
@@ -73,7 +73,7 @@ export const noteOf=product=>GENERIC_NOTE.test(product.note||'')?'':(product.not
 export const waHref=text=>brandWaHref(BRANDS.martini,text);
 export const orderLine=(product,selection)=>[product.name,codeFor(product,selection)?'Kodi: '+codeFor(product,selection):'',noteOf(product),cleanSize(selection?.variant||''),selection?.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
 export const orderURL=(product,selection)=>brandOrderURL(BRANDS.martini,orderLine(product,selection),pageLink(product,choiceParams(product,selection)),orderVars(product,selection,{note:noteOf(product)}));
-export const listURL=items=>brandListURL(BRANDS.martini,items.map(({product,selection})=>({text:orderLine(product,selection),link:pageLink(product,choiceParams(product,selection))})));
+export const listURL=items=>brandListURL(BRANDS.martini,items.map(({product,selection})=>({text:[orderLine(product,selection),qtyText(selection)].filter(Boolean).join(' · '),link:pageLink(product,choiceParams(product,selection))})));
 export const generalURL=()=>brandGeneralURL(BRANDS.martini);
 
 // ---- saved list (Lista ime): the browser's storage may be blocked or hold junk, so reading never throws ----
@@ -83,6 +83,7 @@ export function readList(storage,key,validIds){
   if(!Array.isArray(data))return [];
   return data.filter(item=>item&&typeof item==='object'&&validIds.has(item.id)&&!seen.has(item.id)&&seen.add(item.id)).map(item=>({id:item.id,variant:String(item.variant??''),color:String(item.color??''),
    ...(item.props&&typeof item.props==='object'&&!Array.isArray(item.props)?{props:Object.fromEntries(Object.entries(item.props).filter(([,value])=>typeof value==='string'))}:{}),   // custom properties (properties.js); old items have none
+   ...(item.qty!==undefined?{qty:cleanQty(item.qty)}:{}),
    ...(Array.isArray(item.recent)?{recent:item.recent.filter(key=>typeof key==='string')}:{})}));
  }catch{return []}
 }

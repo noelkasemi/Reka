@@ -108,6 +108,11 @@ export const imagesOf=product=>[product?.image,...(Array.isArray(product?.more)?
 export const photoPaths=product=>[...(Array.isArray(product?.more)?product.more:[]),...Object.values(plain(product?.photos)?product.photos:{}).flatMap(map=>plain(map)?Object.values(map):[])].filter(path=>typeof path==='string');
 // Extra words for the order message: only the custom properties ("Material: Steel"); size and colour are added by the callers as before.
 export const orderParts=(product,selection)=>propertiesOf(product).filter(item=>item.key.startsWith('p:')).map(item=>[item.name,selectedOf(selection,item.key)]).filter(([,value])=>value).map(([name,value])=>name+': '+value);
+// Quantity: how many pieces the customer asks for (a whole number from 1 to 999). It is part of the selection (selection.qty, absent = 1) and is kept with a saved list.
+export const MAX_QTY=999;
+export const cleanQty=value=>{const count=Math.floor(Number(value));return Number.isFinite(count)?Math.min(MAX_QTY,Math.max(1,count)):1};
+export const qtyOf=selection=>cleanQty(selection?.qty);
+export const qtyText=selection=>qtyOf(selection)>1?'Sasia: '+qtyOf(selection):'';
 // The variables of the order message (CMS: Design > Order message): the product, its code, one for every property ({Material}, {Size}...) and the code of each ({Material code}).
 // Names are matched without capitals or accents. extra: the message parts only the caller knows ({note}...).
 const ALIAS={variants:['size'],colors:['color','colour']};
@@ -117,7 +122,7 @@ export function orderVars(product,selection,extra={}){
   const value=selectedOf(selection,item.key),code=optionCode(product,item.key,value);
   for(const name of [item.name,...(ALIAS[item.key]||[])]){set(name,value);set(name+' code',code)}
  }
- set('product',product?.name);set('name',product?.name);set('code',codeFor(product,selection));
+ set('product',product?.name);set('name',product?.name);set('code',codeFor(product,selection));set('quantity',qtyOf(selection)>1?String(qtyOf(selection)):'');   // empty at 1, so [Sasia: {quantity}] only shows above 1
  for(const [name,value] of Object.entries(extra))set(name,value);
  return vars;
 }
@@ -131,6 +136,7 @@ export function restoreSelection(product,saved){
  if((lists.variants||[]).includes(saved.variant))selection.variant=saved.variant;
  if((lists.colors||[]).includes(saved.color))selection.color=saved.color;
  for(const name of Object.keys(selection.props))if(own(saved.props,name)&&(lists['p:'+name]||[]).includes(saved.props[name]))selection.props[name]=saved.props[name];
+ if(saved.qty!==undefined)selection.qty=cleanQty(saved.qty);
  selection.recent=(Array.isArray(saved.recent)?saved.recent:[]).filter((key,index,all)=>own(lists,key)&&all.indexOf(key)===index);
  return settle(product,selection);
 }

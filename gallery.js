@@ -2,10 +2,10 @@
 // so everything the CMS edits keeps working. Restaurants get the light "Atelier" skin, bars the dark "Nocturne" skin; the palette is editable.
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {categoryNames,cleanSize,codeLine,noteOf,initialSelection,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
+import {qtyStepper,categoryNames,cleanSize,codeLine,noteOf,initialSelection,listLine,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
 import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText,allCodes,choiceParams} from './properties.js';
 import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId,linkedChoice} from './brand.js';
-import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
+import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {linkedCode,linkedProducts} from './links.js';
 import {playLink} from './linkfx.js';
 
@@ -227,7 +227,7 @@ export async function startGallery(catalog,mode){
   tile.onmousemove=event=>{if(!tile.classList.contains('zoom'))return;const r=tile.getBoundingClientRect();tile.style.setProperty('--ox',(event.clientX-r.left)/r.width*100+'%');tile.style.setProperty('--oy',(event.clientY-r.top)/r.height*100+'%')};
   tile.addEventListener('touchstart',event=>{x0=event.touches[0].clientX;y0=event.touches[0].clientY},{passive:true});
   tile.addEventListener('touchend',event=>{const dx=event.changedTouches[0].clientX-x0,dy=event.changedTouches[0].clientY-y0;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5&&!tile.classList.contains('zoom'))step(dx<0?1:-1)});
-  const order=E('a','g-btn primary',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[itemOf(product,selection)]}));
+  const order=E('a','g-btn primary',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
   const update=()=>{order.href=orderURL(product,selection,brand)};update();
   const save=E('button','g-btn ghost g-save',svg(ICON.heart),E('span','',' Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
   const body=E('div','g-sheet-body',E('small','',product.category),E('h2','',product.name));
@@ -240,7 +240,7 @@ export async function startGallery(catalog,mode){
   const changed=()=>{update();code.sync();showPhoto();prices.refresh();syncOptions(body,product,selection);if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}};
   for(const item of propertiesOf(product))body.append(choice(product,item.values,selection,item.key,item.name,changed));
   syncOptions(body,product,selection);
-  body.append(E('div','g-actions',order,save));
+  body.append(qtyStepper(selection,()=>{update();persist()},'g-qty'),E('div','g-actions',order,save));
   sheet.replaceChildren(E('div','g-sheet-in',E('span','g-grip'),tile,body));sync();
  }
 
@@ -256,13 +256,14 @@ export async function startGallery(catalog,mode){
    const pickers=propertiesOf(product).filter(item=>item.values.length>1);
    if(pickers.length){const controls=E('div','g-item-sel');for(const item of pickers)controls.append(pick(item.values,item.key,item.name));info.append(controls);syncOptions(controls,product,selection)}
    else info.append(E('span','g-sub',[noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ')||product.category));
+   info.append(qtyStepper(selection,()=>{persist();renderDrawerFoot()},'g-qty'));
    const remove=E('button','g-rm','×');remove.type='button';remove.setAttribute('aria-label','Hiq '+product.name);remove.onclick=()=>{toggleSave(product);renderDrawer()};
    row.append(thumb,info,remove);rows.append(row);
   }
   if(!items.length)rows.append(E('p','g-empty-list','Lista është bosh. Shtypni ♡ te produktet që ju pëlqejnë, pastaj dërgojini të gjitha me një prekje.'));
-  const send=E('a','g-btn primary',svg(ICON.chat),E('span','','Dërgo listën në WhatsApp'));send.target='_blank';send.rel='noopener';trackLink(send,'whatsapp_list',()=>items.length?{item_count:items.length,items:items.map(product=>itemOf(product,selectionOf(product)))}:null);
+  const send=E('a','g-btn primary',svg(ICON.chat),E('span','','Dërgo listën në WhatsApp'));send.target='_blank';send.rel='noopener';trackLink(send,'whatsapp_list',()=>items.length?{item_count:items.length,items:items.map(product=>orderItemOf(product,selectionOf(product)))}:null);
   const wipe=E('button','g-link','Pastro listën');wipe.type='button';wipe.onclick=()=>{list=[];persist();sync();renderDrawer()};
-  renderDrawerFoot.update=()=>{send.href=items.length?listURL(brand,items.map(product=>({text:orderDetail(product,selectionOf(product)),link:pageLink(product,choiceParams(product,selectionOf(product)))}))):'#';send.style.opacity=items.length?1:.4;send.style.pointerEvents=items.length?'':'none'};
+  renderDrawerFoot.update=()=>{send.href=items.length?listURL(brand,items.map(product=>({text:listLine(product,selectionOf(product)),link:pageLink(product,choiceParams(product,selectionOf(product)))}))):'#';send.style.opacity=items.length?1:.4;send.style.pointerEvents=items.length?'':'none'};
   renderDrawerFoot();
   drawer.replaceChildren(E('div','g-drawer-in',head,rows,E('div','g-df',send,items.length?wipe:E('span'))));
  }

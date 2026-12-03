@@ -256,3 +256,13 @@ html:has(.m dialog[open]){overflow:hidden}
 
 /* product code line in the product window */
 .m-sh-code{margin:2px 0 8px;font:600 12px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;opacity:.65}
+
+/* Quantity counter (− 1 +): in the product sheet and on each row of the list */
+.m-qty{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.m-qty-label{font:800 .75rem var(--font-body,Nunito,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.m-qty-box{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--paper-2);overflow:hidden}
+.m-qty-btn{width:44px;height:44px;border:0;background:none;color:var(--ink);font:800 20px var(--font-body,Nunito,sans-serif);cursor:pointer}
+.m-qty-btn:disabled{opacity:.35;cursor:default}
+.m-qty-in{width:52px;height:44px;border:0;background:none;color:var(--ink);text-align:center;font:800 16px var(--font-body,Nunito,sans-serif)}
+.m-qty-btn:focus-visible,.m-qty-in:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+.m-item .m-qty-label{display:none}.m-item .m-qty{justify-content:flex-start;margin-top:6px}.m-item .m-qty-btn{width:34px;height:34px}.m-item .m-qty-in{width:40px;height:34px;font-size:14px}

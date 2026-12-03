@@ -185,3 +185,12 @@ html[data-look=dark] .card.slate .product-image{background:var(--image);border-r
 
 /* product code line in the product window */
 .sheet-code{margin:2px 0 8px;font:600 12px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;opacity:.65}
+
+/* Quantity counter (− 1 +) in the product popup */
+.qty{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qty-label{font:700 9.5px/1 var(--font-body,Arial,Helvetica,sans-serif);letter-spacing:.14em;text-transform:uppercase;opacity:.72}
+.qty-box{display:inline-flex;align-items:center;border:1px solid var(--chip-line);border-radius:999px;background:var(--chip-bg);color:var(--chip-text);overflow:hidden}
+.qty-btn{width:44px;height:44px;border:0;background:none;color:inherit;font:700 20px/1 var(--font-body,Arial,Helvetica,sans-serif);cursor:pointer}
+.qty-btn:disabled{opacity:.35;cursor:default}
+.qty-in{width:56px;height:44px;border:0;background:none;color:inherit;font:700 16px/1 var(--font-body,Arial,Helvetica,sans-serif);text-align:center}
+.qty-btn:focus-visible,.qty-in:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
