@@ -79,13 +79,15 @@ export const linkedChoice=()=>{
 };
 // vars: the variables of this order (properties.js orderVars); with a message written in the CMS they fill it in, otherwise the built-in wording is used.
 // A quantity above 1 (vars.quantity) is never lost: it goes into {details}, or where the owner put {quantity}, or on a last line when the template has neither.
+export const messageFor=(template,profile,detail,link,vars)=>{
+ const qty=vars.quantity||'',asked=/\{\s*quantity\s*\}/i.test(template);
+ let text=fillMessage(template,{...vars,greeting:profile.greeting,details:!asked&&qty?detail+' · Sasia: '+qty:detail,link});
+ if(qty&&!asked&&!/\{\s*details\s*\}/i.test(template))text+='\nSasia: '+qty;
+ return text;
+};
 export const orderURL=(profile,detail,link='',vars=null)=>{
- const qty=vars?.quantity||'',asked=/\{\s*quantity\s*\}/i,withQty=qty?detail+' · Sasia: '+qty:detail;
- let custom='';
- if(messageTemplate&&vars){
-  custom=fillMessage(messageTemplate,{...vars,greeting:profile.greeting,details:asked.test(messageTemplate)?detail:withQty,link});
-  if(qty&&!asked.test(messageTemplate)&&!/\{\s*details\s*\}/i.test(messageTemplate))custom+='\nSasia: '+qty;
- }
+ const qty=vars?.quantity||'',withQty=qty?detail+' · Sasia: '+qty:detail;
+ const custom=messageTemplate&&vars?messageFor(messageTemplate,profile,detail,link,vars):'';
  return waHref(profile,custom||profile.greeting+' Dëshiroj të porosis: '+withQty+(link?'.\nShiko produktin: '+link+'\nFaleminderit!':'. Faleminderit!'));
 };
 // lines: strings, or {text,link} to put the product link under the line
