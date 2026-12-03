@@ -2,7 +2,7 @@
 // Business details are fixed in this design on purpose: the CMS has no fields for them.
 import {contrast,luminance,fit,lighten} from './mode.js';
 import {BRANDS,MARTINI,waHref as brandWaHref,orderURL as brandOrderURL,listURL as brandListURL,generalURL as brandGeneralURL,pageLink} from './brand.js';
-import {cleanSize,orderParts,propertyText,allCodes,codeFor,orderVars,choiceParams} from './properties.js';
+import {isSoldOut,byStock,cleanQty,qtyText,cleanSize,orderParts,propertyText,allCodes,codeFor,orderVars,choiceParams} from './properties.js';
 
 // The fixed details and the message wording live in brand.js (shared with the other designs and the CMS); this file re-exports what the Martini design uses.
 export {MARTINI};
@@ -47,14 +47,15 @@ export function martiniTokens(theme){
 
 // ---- products ----
 // Hero picks: products starred in the CMS first, topped up with the others, at most n.
-export const spotlightOf=(products,n=5)=>[...products.filter(product=>product.featured),...products.filter(product=>!product.featured)].slice(0,n);
+// What the hero shows: featured products first, never one that is out of stock (unless nothing else is left).
+export const spotlightOf=(products,n=5)=>{const open=products.filter(product=>!isSoldOut(product)),pool=open.length?open:products;return [...pool.filter(product=>product.featured),...pool.filter(product=>!product.featured)].slice(0,n)};
 export const fold=text=>String(text??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const haystack=product=>fold([product.name,...allCodes(product),product.category,product.description,product.note,...(product.variants||[]),...(product.colors||[]),propertyText(product)].filter(Boolean).join(' '));
 // Visible products in the category whose text contains every word of the query (plain substring, never a RegExp); highest priority first, otherwise catalogue order.
 export function searchProducts(products,{query,category}){
  const words=fold(query).split(/\s+/).filter(Boolean);
  return products.map((product,index)=>[product,index]).filter(([product])=>product.visible!==false&&(!category||product.category===category)&&words.every(word=>haystack(product).includes(word)))
-  .sort((x,y)=>(y[0].priority||0)-(x[0].priority||0)||x[1]-y[1]).map(([product])=>product);
+  .sort((x,y)=>byStock(x[0],y[0])||x[1]-y[1]).map(([product])=>product);
 }
 // Same rule as card.js: the catalogue's own category order first (skipping categories without a product), then the rest in product order.
 export const categoryNames=(catalog,products)=>{const present=new Set(products.map(product=>product.category)),listed=[...new Set((catalog?.categories||[]).filter(name=>present.has(name)))];return [...listed,...[...present].filter(name=>!listed.includes(name))]};
@@ -73,7 +74,7 @@ export const noteOf=product=>GENERIC_NOTE.test(product.note||'')?'':(product.not
 export const waHref=text=>brandWaHref(BRANDS.martini,text);
 export const orderLine=(product,selection)=>[product.name,codeFor(product,selection)?'Kodi: '+codeFor(product,selection):'',noteOf(product),cleanSize(selection?.variant||''),selection?.color,...orderParts(product,selection)].filter(Boolean).join(' · ');
 export const orderURL=(product,selection)=>brandOrderURL(BRANDS.martini,orderLine(product,selection),pageLink(product,choiceParams(product,selection)),orderVars(product,selection,{note:noteOf(product)}));
-export const listURL=items=>brandListURL(BRANDS.martini,items.map(({product,selection})=>({text:orderLine(product,selection),link:pageLink(product,choiceParams(product,selection))})));
+export const listURL=items=>brandListURL(BRANDS.martini,items.map(({product,selection})=>({text:[orderLine(product,selection),qtyText(selection)].filter(Boolean).join(' · '),link:pageLink(product,choiceParams(product,selection))})));
 export const generalURL=()=>brandGeneralURL(BRANDS.martini);
 
 // ---- saved list (Lista ime): the browser's storage may be blocked or hold junk, so reading never throws ----
@@ -83,6 +84,7 @@ export function readList(storage,key,validIds){
   if(!Array.isArray(data))return [];
   return data.filter(item=>item&&typeof item==='object'&&validIds.has(item.id)&&!seen.has(item.id)&&seen.add(item.id)).map(item=>({id:item.id,variant:String(item.variant??''),color:String(item.color??''),
    ...(item.props&&typeof item.props==='object'&&!Array.isArray(item.props)?{props:Object.fromEntries(Object.entries(item.props).filter(([,value])=>typeof value==='string'))}:{}),   // custom properties (properties.js); old items have none
+   ...(item.qty!==undefined?{qty:cleanQty(item.qty)}:{}),
    ...(Array.isArray(item.recent)?{recent:item.recent.filter(key=>typeof key==='string')}:{})}));
  }catch{return []}
 }

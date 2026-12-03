@@ -2,11 +2,11 @@
 // so everything the CMS edits keeps working. Restaurants get the light "Atelier" skin, bars the dark "Nocturne" skin; the palette is editable.
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {categoryNames,cleanSize,codeLine,noteOf,initialSelection,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
-import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText,allCodes,choiceParams} from './properties.js';
+import {qtyStepper,categoryNames,cleanSize,codeLine,noteOf,initialSelection,listLine,lockOrder,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutBadge,syncOptions,thumbStrip} from './card.js';
+import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText,allCodes,choiceParams,isSoldOut,byStock} from './properties.js';
 import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId,linkedChoice} from './brand.js';
-import {itemOf,productEvent,track,trackLink,trackSearch} from './track.js';
-import {linkedCode,linkedProducts} from './links.js';
+import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
+import {markedProducts} from './links.js';
 import {playLink} from './linkfx.js';
 
 export const GALLERY_KEYS=['gBg','gTile','gInk','gMuted','gAccent','gAccentText','gDark','gDarkText','gLine'];
@@ -68,11 +68,12 @@ export function createGalleryCard(product,{index=0,saved=false,selection=initial
  image.onload=()=>image.classList.add('loaded');image.onerror=()=>image.classList.add('loaded');if(image.complete&&image.naturalWidth)image.classList.add('loaded');
  tile.append(image,E('span','g-idx',String(index+1).padStart(2,'0')));
  const badge=saleBadge(product,'g-sale',selection);if(badge)tile.append(badge);
+ const sold=isSoldOut(product);if(sold){card.classList.add('is-soldout');tile.append(soldOutBadge('g-soldout'))}
  const note=[noteOf(product),sizesLine(product)].filter(Boolean).join(' — ');
  const meta=E('span','g-meta',E('small','',product.category),E('h3','',product.name),E('span','g-sub',note||' '));
  const price=priceBlock(product,'g-price',selection);if(price)meta.append(price);
  open.append(tile,meta);open.onclick=()=>onOpen?.(product);card.append(open);
- if(onSave){
+ if(onSave&&!sold){
   const heart=E('button','g-heart',svg(ICON.heart));heart.type='button';heart.dataset.save=product.id;
   heart.setAttribute('aria-label','Ruaj '+product.name+' në listë');heart.setAttribute('aria-pressed',String(saved));
   heart.onclick=event=>{event.stopPropagation();onSave(product);heart.classList.remove('pop');void heart.offsetWidth;heart.classList.add('pop')};
@@ -103,11 +104,11 @@ export async function startGallery(catalog,mode){
  mode=skinOf(mode);
  for(const link of [...document.querySelectorAll('link[rel=stylesheet]')])if(!/loader\.css/.test(link.getAttribute('href'))&&!link.hasAttribute('data-fonts'))link.remove();
  await galleryStyles();
- const products=catalog.products.filter(product=>product.visible).sort((a,b)=>b.priority-a.priority);
+ const products=catalog.products.filter(product=>product.visible).sort(byStock);
  const brand=profileOf(catalog),byId=new Map(products.map(product=>[product.id,product])),texts=galleryTexts(catalog,mode,brand);
  const selections=new Map(),selectionOf=product=>{if(!selections.has(product.id))selections.set(product.id,initialSelection(product));return selections.get(product.id)};
  const KEY='reka-list-'+(sharedSlug()||mode);let list=[];
- try{list=JSON.parse(localStorage.getItem(KEY)||'[]').filter(item=>byId.has(item.id));for(const item of list)selections.set(item.id,restoreSelection(byId.get(item.id),item));list=list.map(item=>item.id)}catch{list=[]}
+ try{list=JSON.parse(localStorage.getItem(KEY)||'[]').filter(item=>byId.has(item.id)&&!isSoldOut(byId.get(item.id)));for(const item of list)selections.set(item.id,restoreSelection(byId.get(item.id),item));list=list.map(item=>item.id)}catch{list=[]}
  let category='',query='',shown=products,sheetList=products,sheetIndex=0;
  document.title=documentTitle(brand,{design:'gallery',mode,name:catalog.name});
 
@@ -227,8 +228,8 @@ export async function startGallery(catalog,mode){
   tile.onmousemove=event=>{if(!tile.classList.contains('zoom'))return;const r=tile.getBoundingClientRect();tile.style.setProperty('--ox',(event.clientX-r.left)/r.width*100+'%');tile.style.setProperty('--oy',(event.clientY-r.top)/r.height*100+'%')};
   tile.addEventListener('touchstart',event=>{x0=event.touches[0].clientX;y0=event.touches[0].clientY},{passive:true});
   tile.addEventListener('touchend',event=>{const dx=event.changedTouches[0].clientX-x0,dy=event.changedTouches[0].clientY-y0;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5&&!tile.classList.contains('zoom'))step(dx<0?1:-1)});
-  const order=E('a','g-btn primary',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';trackLink(order,'whatsapp_order',()=>({items:[itemOf(product,selection)]}));
-  const update=()=>{order.href=orderURL(product,selection,brand)};update();
+  const order=E('a','g-btn primary',svg(ICON.chat),E('span','','Porosit në WhatsApp'));order.target='_blank';order.rel='noopener';const sold=isSoldOut(product);if(!sold)trackLink(order,'whatsapp_order',()=>({items:[orderItemOf(product,selection)]}));
+  const update=()=>{if(!sold)order.href=orderURL(product,selection,brand)};update();
   const save=E('button','g-btn ghost g-save',svg(ICON.heart),E('span','',' Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
   const body=E('div','g-sheet-body',E('small','',product.category),E('h2','',product.name));
   if(noteOf(product))body.append(E('p','g-note',noteOf(product)));
@@ -240,7 +241,8 @@ export async function startGallery(catalog,mode){
   const changed=()=>{update();code.sync();showPhoto();prices.refresh();syncOptions(body,product,selection);if(desc){desc.textContent=descriptionFor(product,selection);desc.hidden=!desc.textContent}};
   for(const item of propertiesOf(product))body.append(choice(product,item.values,selection,item.key,item.name,changed));
   syncOptions(body,product,selection);
-  body.append(E('div','g-actions',order,save));
+  body.append(...(sold?[]:[qtyStepper(selection,()=>{update();persist()},'g-qty')]),E('div','g-actions',order,...(sold?[]:[save])));
+  if(sold){lockOrder(order);tile.append(soldOutBadge('g-soldout'))}
   sheet.replaceChildren(E('div','g-sheet-in',E('span','g-grip'),tile,body));sync();
  }
 
@@ -256,13 +258,14 @@ export async function startGallery(catalog,mode){
    const pickers=propertiesOf(product).filter(item=>item.values.length>1);
    if(pickers.length){const controls=E('div','g-item-sel');for(const item of pickers)controls.append(pick(item.values,item.key,item.name));info.append(controls);syncOptions(controls,product,selection)}
    else info.append(E('span','g-sub',[noteOf(product),selection.variant,selection.color,...orderParts(product,selection)].filter(Boolean).join(' · ')||product.category));
+   info.append(qtyStepper(selection,()=>{persist();renderDrawerFoot()},'g-qty'));
    const remove=E('button','g-rm','×');remove.type='button';remove.setAttribute('aria-label','Hiq '+product.name);remove.onclick=()=>{toggleSave(product);renderDrawer()};
    row.append(thumb,info,remove);rows.append(row);
   }
   if(!items.length)rows.append(E('p','g-empty-list','Lista është bosh. Shtypni ♡ te produktet që ju pëlqejnë, pastaj dërgojini të gjitha me një prekje.'));
-  const send=E('a','g-btn primary',svg(ICON.chat),E('span','','Dërgo listën në WhatsApp'));send.target='_blank';send.rel='noopener';trackLink(send,'whatsapp_list',()=>items.length?{item_count:items.length,items:items.map(product=>itemOf(product,selectionOf(product)))}:null);
+  const send=E('a','g-btn primary',svg(ICON.chat),E('span','','Dërgo listën në WhatsApp'));send.target='_blank';send.rel='noopener';trackLink(send,'whatsapp_list',()=>items.length?{item_count:items.length,items:items.map(product=>orderItemOf(product,selectionOf(product)))}:null);
   const wipe=E('button','g-link','Pastro listën');wipe.type='button';wipe.onclick=()=>{list=[];persist();sync();renderDrawer()};
-  renderDrawerFoot.update=()=>{send.href=items.length?listURL(brand,items.map(product=>({text:orderDetail(product,selectionOf(product)),link:pageLink(product,choiceParams(product,selectionOf(product)))}))):'#';send.style.opacity=items.length?1:.4;send.style.pointerEvents=items.length?'':'none'};
+  renderDrawerFoot.update=()=>{send.href=items.length?listURL(brand,items.map(product=>({text:listLine(product,selectionOf(product)),link:pageLink(product,choiceParams(product,selectionOf(product)))}))):'#';send.style.opacity=items.length?1:.4;send.style.pointerEvents=items.length?'':'none'};
   renderDrawerFoot();
   drawer.replaceChildren(E('div','g-drawer-in',head,rows,E('div','g-df',send,items.length?wipe:E('span'))));
  }
@@ -276,7 +279,7 @@ export async function startGallery(catalog,mode){
  render();show(0);sync();
  if(linked)RekaLoader.whenHidden(()=>openSheet(linked,products));
  // A share link (?l=<code>) scrolls to its products and rings them once the loading screen is gone (not when ?p= already opens a popup). Looked up in the catalogue only: the hero repeats some products.
- const marked=linked?[]:linkedProducts(catalog,linkedCode(),products);
+ const marked=linked?[]:markedProducts(catalog,products);
  if(marked.length)RekaLoader.whenHidden(()=>playLink(marked.map(product=>host.querySelector('[data-id="'+CSS.escape(product.id)+'"]')).filter(Boolean),{offset:()=>top.offsetHeight+bar.offsetHeight}));
  if(picks.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>{if(!document.hidden&&!sheet.open&&!drawer.open)show((pick+1)%picks.length)},4800);
  await Promise.race([Promise.all([...root.querySelectorAll('.g-grid img')].slice(0,4).map(image=>image.decode().catch(()=>{}))),new Promise(done=>setTimeout(done,2500))]);

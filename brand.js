@@ -78,9 +78,17 @@ export const linkedChoice=()=>{
  return {variant:query.get('v')||'',color:query.get('c')||'',props};
 };
 // vars: the variables of this order (properties.js orderVars); with a message written in the CMS they fill it in, otherwise the built-in wording is used.
+// A quantity above 1 (vars.quantity) is never lost: it goes into {details}, or where the owner put {quantity}, or on a last line when the template has neither.
+export const messageFor=(template,profile,detail,link,vars)=>{
+ const qty=vars.quantity||'',asked=/\{\s*quantity\s*\}/i.test(template);
+ let text=fillMessage(template,{...vars,greeting:profile.greeting,details:!asked&&qty?detail+' · Sasia: '+qty:detail,link});
+ if(qty&&!asked&&!/\{\s*details\s*\}/i.test(template))text+='\nSasia: '+qty;
+ return text;
+};
 export const orderURL=(profile,detail,link='',vars=null)=>{
- const custom=messageTemplate&&vars?fillMessage(messageTemplate,{...vars,greeting:profile.greeting,details:detail,link}):'';
- return waHref(profile,custom||profile.greeting+' Dëshiroj të porosis: '+detail+(link?'.\nShiko produktin: '+link+'\nFaleminderit!':'. Faleminderit!'));
+ const qty=vars?.quantity||'',withQty=qty?detail+' · Sasia: '+qty:detail;
+ const custom=messageTemplate&&vars?messageFor(messageTemplate,profile,detail,link,vars):'';
+ return waHref(profile,custom||profile.greeting+' Dëshiroj të porosis: '+withQty+(link?'.\nShiko produktin: '+link+'\nFaleminderit!':'. Faleminderit!'));
 };
 // lines: strings, or {text,link} to put the product link under the line
 export const listURL=(profile,lines)=>waHref(profile,profile.greeting+' Dëshiroj të porosis:\n'+lines.map(line=>typeof line==='string'?'• '+line:'• '+line.text+(line.link?'\n  '+line.link:'')).join('\n')+'\nFaleminderit!');

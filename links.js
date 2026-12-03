@@ -19,32 +19,45 @@ export function codeFromName(name,taken=[]){
 }
 
 // '' when the links are fine (or there are none), else a message. Product ids may point at products that no longer exist: the pages skip them.
-export function linksProblem(links){
+function problemOf(links,bad,needProducts){
  if(links===undefined)return '';
- if(!Array.isArray(links)||links.length>LINK_LIMITS.links)return BAD;
+ if(!Array.isArray(links)||links.length>LINK_LIMITS.links)return bad;
  const seen=new Set();
  for(const link of links){
-  if(!plain(link)||typeof link.id!=='string'||!CODE.test(link.id)||seen.has(link.id))return BAD;
+  if(!plain(link)||typeof link.id!=='string'||!CODE.test(link.id)||seen.has(link.id))return bad;
   seen.add(link.id);
-  if(typeof link.name!=='string'||!link.name.trim()||link.name.length>LINK_LIMITS.name)return BAD;
+  if(typeof link.name!=='string'||!link.name.trim()||link.name.length>LINK_LIMITS.name)return bad;
   const products=link.products;
-  if(!Array.isArray(products)||products.length>LINK_LIMITS.products||products.some(id=>typeof id!=='string'||!id)||new Set(products).size!==products.length)return BAD;
+  if(products===undefined&&!needProducts)continue;   // a team link without products is a whole-catalogue link
+  if(!Array.isArray(products)||products.length>LINK_LIMITS.products||products.some(id=>typeof id!=='string'||!id)||new Set(products).size!==products.length)return bad;
  }
  return '';
 }
+export const linksProblem=links=>problemOf(links,BAD,true);
+// Team links (catalog.teamLinks, same shape; `products` is optional, none = the whole catalogue). The address is ?t=<code> (a separate code space from ?l=).
+export const teamLinksProblem=links=>problemOf(links,'Team links are not valid.',false);
 
 // The code in the page address (?l=), lower case; empty outside a browser.
 export const linkedCode=()=>typeof location==='undefined'?'':(new URLSearchParams(location.search).get('l')||'').trim().toLowerCase();
+// The team link (?t=) of the page address, lower case; empty outside a browser.
+export const linkedTeamCode=()=>typeof location==='undefined'?'':(new URLSearchParams(location.search).get('t')||'').trim().toLowerCase();
 // The address to send: the catalogue's address (any query or hash dropped) plus ?l=<code>.
 export const shareLink=(base,code)=>String(base).split(/[?#]/)[0]+'?l='+encodeURIComponent(code);
+// The same for a team link: the catalogue's address plus ?t=<code>.
+export const teamLink=(base,code)=>String(base).split(/[?#]/)[0]+'?t='+encodeURIComponent(code);
 
 // The products of a link that are on the page, in the order of `products`. Unknown code, no links or broken data: none.
-export function linkedProducts(catalog,code,products){
+export function linkedProducts(catalog,code,products,key='links'){
  const wanted=String(code||'').toLowerCase();if(!wanted)return [];
- const ids=new Set(idsOf(listOf(catalog?.links).find(link=>plain(link)&&link.id===wanted)));
+ const ids=new Set(idsOf(listOf(catalog?.[key]).find(link=>plain(link)&&link.id===wanted)));
  return products.filter(product=>ids.has(product.id));
 }
 
+// What the page marks: the products of the share link (?l=), else those of the team link (?t=) when it has some (a team link without products marks nothing).
+export function markedProducts(catalog,products){
+ const own=linkedProducts(catalog,linkedCode(),products);
+ return own.length?own:linkedProducts(catalog,linkedTeamCode(),products,'teamLinks');
+}
 // Deleting a product takes it out of every link. undefined stays undefined, so a catalogue that never had links does not gain a key.
 export const withoutProduct=(links,id)=>Array.isArray(links)?links.map(link=>({...link,products:idsOf(link).filter(item=>item!==id)})):undefined;
 // What is published: no names, and only the products that are published.
