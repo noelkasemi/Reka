@@ -165,11 +165,13 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-sheet::backdrop,.m-drawer::backdrop{background:rgba(10,22,18,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 /* Phones: no blur behind a window or under the sticky bar (a blur of the whole page is costly and can leave a window blank on some phones); a plain darker veil instead. */
 @media(pointer:coarse),(max-width:640px){.m-sheet::backdrop,.m-drawer::backdrop{background:rgba(10,22,18,.74);-webkit-backdrop-filter:none;backdrop-filter:none}.m-bar{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}}
-.m-sheet{width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:28px 28px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.35);transform:translateY(40px);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
-.m-sheet.on{transform:none;opacity:1}
-.m-sheet[open]{display:flex;flex-direction:column}
+.m-sheet{width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:28px 28px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.35);animation:m-up .3s cubic-bezier(.2,.8,.2,1)}
+/* The window is visible by default and the slide-in is only an animation on top (like Klasik): a phone browser that never runs the animation or a script still shows it. It used to start at opacity 0 and wait for a script to reveal it, and some iPhones stayed blank. */
+@keyframes m-up{from{transform:translateY(40px);opacity:0}}
+@keyframes m-right{from{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.m-sheet,.m-drawer{animation:none}}
 @media(min-width:640px){.m-sheet{margin:auto;border-radius:28px}}
-.m-sheet-in{display:flex;flex-direction:column;flex:1;min-height:0}
+.m-sheet-in{display:flex;flex-direction:column;max-height:92dvh}   /* a plain maximum height, not flex:1 inside an auto-height window (Safari can collapse that to nothing) */
 .m-sh-ph{position:relative;flex:none;width:100%;height:clamp(200px,36dvh,360px);background:var(--tile)}   /* explicit width: aspect-ratio + max-height shrank the white photo area on desktop */
 .m-sh-ph img{display:block;width:100%;height:100%;object-fit:contain}
 .m-sh-ph.empty{display:grid;place-items:center;background:var(--paper-2)}
@@ -179,7 +181,7 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-nav{position:absolute;top:50%;z-index:2;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:rgba(255,255,255,.92);color:#17251d;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .m-nav.l{left:10px}.m-nav.r{right:10px}
 .m-pos{position:absolute;left:12px;bottom:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:700 .75rem var(--font-body,Nunito,sans-serif)}
-.m-sh-body{overflow:auto;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
+.m-sh-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
 .m-sh-name{margin-top:4px;font:600 1.6rem/1.15 var(--font-heading,Fraunces,Georgia,serif);overflow-wrap:anywhere}
 .m-sh-note{margin-top:6px;color:var(--muted);font-weight:700;overflow-wrap:anywhere}
 .m-specs{display:grid;margin-top:16px;border-top:1px solid var(--line)}
@@ -197,8 +199,7 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-acts .m-btn.mint{flex:2 1 210px}
 .m-save[aria-pressed=true] svg{fill:currentColor}
 .m-btn[aria-disabled=true]{opacity:.4;pointer-events:none}
-.m-drawer{width:min(440px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:0;box-shadow:-20px 0 60px rgba(0,0,0,.35);transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.m-drawer.on{transform:none}
+.m-drawer{width:min(440px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:0;box-shadow:-20px 0 60px rgba(0,0,0,.35);animation:m-right .3s cubic-bezier(.2,.8,.2,1)}
 .m-drawer[open]{display:flex;flex-direction:column}
 .m-dw{display:flex;flex-direction:column;flex:1;min-height:0}
 .m-dh{position:relative;display:flex;align-items:center;min-height:72px;padding:12px 76px 12px 20px;border-bottom:1px solid var(--line)}
