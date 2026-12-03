@@ -303,3 +303,4 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
 .g-soldout{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;padding:7px 10px;border-radius:99px;background:rgba(20,20,20,.88);color:#fff;font:700 12px/1.1 var(--body);letter-spacing:.05em;text-align:center;text-transform:uppercase;pointer-events:none}
 .g-card.is-soldout .g-img,:has(>.g-soldout) img{filter:grayscale(.85);opacity:.6}
 .g-btn.is-soldout,.g-btn.primary.is-soldout{background:#d0d0cb!important;color:#6e6e68!important;box-shadow:none!important;filter:none;transform:none;cursor:not-allowed;pointer-events:none}
+.g-sheet-tile .g-soldout{top:12px;bottom:auto;left:50%;right:auto;width:max-content;transform:translateX(-50%)}   /* in the popup the bottom holds the counter */

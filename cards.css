@@ -199,3 +199,4 @@ html[data-look=dark] .card.slate .product-image{background:var(--image);border-r
 .soldout{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;padding:7px 10px;border-radius:8px;background:rgba(24,24,24,.88);color:#fff;font:800 12px/1.1 var(--font-body,Arial,Helvetica,sans-serif);letter-spacing:.05em;text-align:center;text-transform:uppercase;pointer-events:none}
 .card.is-soldout .product-image img,:has(>.soldout)>img{filter:grayscale(.85);opacity:.6}
 .order.is-soldout,.order.is-soldout:hover,.card .order.is-soldout{background:#d0d0cb!important;color:#6e6e68!important;border-color:#d0d0cb!important;box-shadow:none!important;filter:none;transform:none;cursor:not-allowed;pointer-events:none}
+.sheet-image .soldout{top:10px;bottom:auto;left:50%;right:auto;width:max-content;transform:translateX(-50%)}   /* in the popup the bottom holds the photo strip */
