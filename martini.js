@@ -6,7 +6,7 @@ import {MARK_SVG,linkedProductId,linkedChoice} from './brand.js';
 import {qtyStepper,codeLine,preloadPhotos,priceBlock,priceSync,saleBadge,syncOptions,thumbStrip} from './card.js';
 import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText} from './properties.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
-import {linkedCode,linkedProducts} from './links.js';
+import {markedProducts} from './links.js';
 import {playLink} from './linkfx.js';
 import {MARTINI,MARTINI_DEFAULTS,MARTINI_PRESETS,MARTINI_TEXTS,martiniTheme,martiniTexts,martiniTokens,spotlightOf,searchProducts,categoryNames,groupByCategory,splitDescription,cleanSize,noteOf,orderLine,orderURL,listURL,generalURL,readList,saveList} from './martini-core.js';
 
@@ -307,7 +307,7 @@ export async function startMartini(catalog){
  paintChips();render();sync();
  if(linked)RekaLoader.whenHidden(()=>openSheet(linked,products));
  // A share link (?l=<code>) scrolls to its products and rings them once the loading screen is gone (not when ?p= already opens a popup). Looked up in the catalogue only: the hero repeats some products.
- const marked=linked?[]:linkedProducts(catalog,linkedCode(),products);
+ const marked=linked?[]:markedProducts(catalog,products);
  if(marked.length)RekaLoader.whenHidden(()=>playLink(marked.map(product=>host.querySelector('[data-id="'+CSS.escape(product.id)+'"]')).filter(Boolean),{offset:bars}));
  await Promise.race([Promise.all([...root.querySelectorAll('.m-grid img')].slice(0,4).map(image=>image.decode().catch(()=>{}))),new Promise(done=>setTimeout(done,2500))]);
 }

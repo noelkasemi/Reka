@@ -5,7 +5,7 @@ import {photoOf,propertyText,descriptionFor,hasRuleText,allCodes,restoreSelectio
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {BRANDS,profileOf,documentTitle,heroOf,generalURL,logoMarkup,linkedProductId,linkedChoice} from './brand.js';
 import {customCardOf} from './customcard.js';
-import {linkedCode,linkedProducts} from './links.js';
+import {markedProducts} from './links.js';
 import {playLink} from './linkfx.js';
 
 // Classic page design. app.js loads the catalog once and passes it in; mode is "restaurant" or "bars".
@@ -142,7 +142,7 @@ try{
  render();
  if(linked)RekaLoader.whenHidden(()=>openSheet(linked));
  // A share link (?l=<code>) scrolls to its products and rings them once the loading screen is gone (not when ?p= already opens a popup).
- const marked=linked?[]:linkedProducts(catalog,linkedCode(),products);
+ const marked=linked?[]:markedProducts(catalog,products);
  if(marked.length)RekaLoader.whenHidden(()=>playLink(marked.map(product=>nodes.get(product.id)).filter(Boolean),{offset:()=>$('.controls').offsetHeight}));
  // Hold the cat until the first row of photos is in, but never longer than 2.5 s.
  await Promise.race([Promise.all([...host.querySelectorAll('img')].slice(0,4).map(waitFor)),new Promise(done=>setTimeout(done,2500))]);
