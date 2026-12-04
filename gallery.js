@@ -2,12 +2,13 @@
 // so everything the CMS edits keeps working. Restaurants get the light "Atelier" skin, bars the dark "Nocturne" skin; the palette is editable.
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
-import {qtyStepper,categoryNames,cleanSize,codeLine,noteOf,initialSelection,listLine,lockOrder,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutBadge,syncOptions,thumbStrip} from './card.js';
+import {qtyStepper,categoryNames,cleanSize,codeLine,noteOf,initialSelection,listLine,lockOrder,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutLabel,syncOptions,thumbStrip} from './card.js';
 import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText,allCodes,choiceParams,isSoldOut,byStock} from './properties.js';
 import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId,linkedChoice} from './brand.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {markedProducts} from './links.js';
 import {playLink} from './linkfx.js';
+import {createSidebar,isPhone,jumpTarget,labelsOf,scrollToBlock} from './sidebar.js';
 
 export const GALLERY_KEYS=['gBg','gTile','gInk','gMuted','gAccent','gAccentText','gDark','gDarkText','gLine'];
 export const GALLERY_DEFAULTS={
@@ -68,10 +69,11 @@ export function createGalleryCard(product,{index=0,saved=false,selection=initial
  image.onload=()=>image.classList.add('loaded');image.onerror=()=>image.classList.add('loaded');if(image.complete&&image.naturalWidth)image.classList.add('loaded');
  tile.append(image,E('span','g-idx',String(index+1).padStart(2,'0')));
  const badge=saleBadge(product,'g-sale',selection);if(badge)tile.append(badge);
- const sold=isSoldOut(product);if(sold){card.classList.add('is-soldout');tile.append(soldOutBadge('g-soldout'))}
+ const sold=isSoldOut(product);if(sold)card.classList.add('is-soldout');
  const note=[noteOf(product),sizesLine(product)].filter(Boolean).join(' — ');
  const meta=E('span','g-meta',E('small','',product.category),E('h3','',product.name),E('span','g-sub',note||' '));
  const price=priceBlock(product,'g-price',selection);if(price)meta.append(price);
+ if(sold)meta.append(soldOutLabel('g-stock'));
  open.append(tile,meta);open.onclick=()=>onOpen?.(product);card.append(open);
  if(onSave&&!sold){
   const heart=E('button','g-heart',svg(ICON.heart));heart.type='button';heart.dataset.save=product.id;
@@ -116,7 +118,7 @@ export async function startGallery(catalog,mode){
  // Light or dark: the catalogue's own look unless the visitor chose otherwise (button in the header).
  const look=lookFor(catalog,'gallery',galleryTheme(catalog.theme,mode));
  const paint=dark=>{const colors=paintGallery(root,look.themes[dark?'dark':'light'],mode);document.body.style.background=colors.gBg;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',colors.gDark);applyLook(dark)};
- const dark0=currentLook(look)==='dark';paint(dark0);
+ const dark0=currentLook(look)==='dark';paint(dark0);document.documentElement.dataset.base=look.base;   // the look the owner designed the page in (pagetext.js applies text colours in that look only)
 
  const logo=()=>{const link=E('a','g-logo');link.href='#';link.setAttribute('aria-label',brand.name+', kreu');link.innerHTML=logoMarkup(brand);link.classList.toggle('mk',brand.logo.kind==='mark');return link};
  const wa=E('a','g-wa',svg(ICON.chat),E('span','','WhatsApp'));wa.href=generalURL(brand);wa.target='_blank';wa.rel='noopener';
@@ -178,7 +180,7 @@ export async function startGallery(catalog,mode){
   if(grouped)for(const name of names)groups.set(name,[]);for(const product of shown){const key=grouped?product.category:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(product)}for(const [key,items] of groups)if(!items.length)groups.delete(key);
   host.replaceChildren();let index=0;
   for(const [name,items] of groups){
-   const block=E('section','g-block'),grid=E('div','g-grid');
+   const block=E('section','g-block'),grid=E('div','g-grid');block.dataset.cat=name;   // the sidebar finds the section by this
    if(name)block.append(E('div','g-head',E('h2','',name),E('span','',String(items.length))));
    for(const product of items){const card=createGalleryCard(product,{index:index++,selection:selectionOf(product),saved:list.includes(product.id),onOpen:item=>openSheet(item,shown),onSave:toggleSave});if(reveal){card.classList.add('reveal');card.style.transitionDelay=Math.min(index%4,3)*60+'ms';reveal.observe(card)}grid.append(card)}
    block.append(grid);host.append(block);
@@ -195,9 +197,20 @@ export async function startGallery(catalog,mode){
  function sync(){
   for(const heart of root.querySelectorAll('[data-save]'))heart.setAttribute('aria-pressed',String(list.includes(heart.dataset.save)));
   listBtn.lastChild.textContent=fab.querySelector('b').textContent=String(list.length);
+  sidebar.sync();
   fab.classList.toggle('on',list.length>0&&!sheet.open&&!drawer.open);
   const saveBtn=sheet.querySelector('.g-save');if(saveBtn){const saved=list.includes(sheetList[sheetIndex]?.id);saveBtn.setAttribute('aria-pressed',String(saved));saveBtn.lastChild.textContent=saved?' E ruajtur':' Ruaj në listë'}
  }
+ // Phones: the ☰ button opens the sidebar (Lista ime, then the categories). A category row clears any filter and search, so its section is on the page, then scrolls there.
+ const sidebar=createSidebar({design:'gallery',host:root,logo,labels:labelsOf(catalog),
+  categories:()=>names.map(name=>({name,count:products.filter(product=>product.category===name).length})),
+  saved:{items:()=>list.map(id=>byId.get(id)).filter(Boolean).map(product=>({product,selection:selectionOf(product)})),toggle:toggleSave,clear:()=>{list=[];persist();sync()},persist,
+   listHref:items=>listURL(brand,items.map(({product,selection})=>({text:listLine(product,selection),link:pageLink(product,choiceParams(product,selection))})))},
+  jump:name=>{
+   if(category||query){input.value=query='';category='';for(const item of chips.children)item.setAttribute('aria-pressed',String(!item.dataset.name));render()}
+   scrollToBlock(jumpTarget(host,name),top.offsetHeight+bar.offsetHeight);
+  }});
+ top.querySelector('.g-top-actions').append(sidebar.button);
  const choice=(product,values,selection,key,label,onChange)=>{
   const box=E('div','g-opt',E('span','g-opt-label',label)),row=E('div','g-chips');box.dataset.prop=key;row.setAttribute('role','radiogroup');row.setAttribute('aria-label',label);
   for(const value of values){const chip=E('button','g-opt-chip',value);chip.type='button';chip.dataset.val=value;chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(value===selectedOf(selection,key)));
@@ -242,7 +255,7 @@ export async function startGallery(catalog,mode){
   for(const item of propertiesOf(product))body.append(choice(product,item.values,selection,item.key,item.name,changed));
   syncOptions(body,product,selection);
   body.append(...(sold?[]:[qtyStepper(selection,()=>{update();persist()},'g-qty')]),E('div','g-actions',order,...(sold?[]:[save])));
-  if(sold){lockOrder(order);tile.append(soldOutBadge('g-soldout'))}
+  if(sold){lockOrder(order);tile.classList.add('is-soldout')}
   sheet.replaceChildren(E('div','g-sheet-in',E('span','g-grip'),tile,body));sync();
  }
 
@@ -270,7 +283,7 @@ export async function startGallery(catalog,mode){
   drawer.replaceChildren(E('div','g-drawer-in',head,rows,E('div','g-df',send,items.length?wipe:E('span'))));
  }
  function renderDrawerFoot(){renderDrawerFoot.update?.()}
- listBtn.onclick=fab.onclick=openDrawer;
+ listBtn.onclick=fab.onclick=()=>isPhone()?sidebar.open(true):openDrawer();   // on a phone the list is in the sidebar
  addEventListener('keydown',event=>{if(!sheet.open)return;if(event.key==='ArrowRight')step(1);if(event.key==='ArrowLeft')step(-1)});
  addEventListener('scroll',()=>top.classList.toggle('on',scrollY>12),{passive:true});
 

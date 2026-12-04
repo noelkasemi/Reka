@@ -9,6 +9,7 @@ export {cleanSize,initialSelection};   // the size/selection rules live in prope
 
 export const PHONE=BRANDS.reka.phone;
 const GENERIC_NOTE=/^sipas katalogut$/i;
+export const HEART_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.4 4.8 6.6 4.8c2 0 3.6 1.1 5.4 3.2 1.8-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.5-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';   // the heart of the saved list (Klasik card and popup; sidebar.js)
 const ORDER_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L20.5 8H7M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm9 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>';
 
 // Category order on the page: the catalogue's own list first (skipping categories with no visible product), then the rest in product order.
@@ -42,10 +43,14 @@ export function qtyStepper(selection,onChange,prefix='qty'){
 // One line of the saved list's message: the order detail, then "Sasia: N" when more than one.
 export const listLine=(product,selection)=>[orderDetail(product,selection),qtyText(selection)].filter(Boolean).join(' · ');
 // Out of stock: the badge on the photo, and the order button turned into a grey one that does nothing (no link, no click, out of the tab order).
-export function soldOutBadge(cls='soldout'){const badge=element('span','Jashtë stokut',cls);badge.setAttribute('role','status');return badge}
+export const SOLD_OUT_TEXT='Nuk ka në stok';
+// The red label of a Galeri / Martini box (those boxes have no order button): same words and colour as the locked order button.
+export const soldOutLabel=cls=>element('span',SOLD_OUT_TEXT,cls);
+// The order button of a product that is out of stock becomes a red "Nuk ka në stok" that does nothing. Plain text (no <span>), so the owner's order wording (pagetext.js) never replaces it.
 export function lockOrder(button){
- button.removeAttribute('href');button.removeAttribute('target');button.removeAttribute('rel');
- button.setAttribute('role','link');button.setAttribute('aria-disabled','true');button.setAttribute('aria-label','Produkti nuk është në stok');button.tabIndex=-1;
+ button.removeAttribute('href');button.removeAttribute('target');button.removeAttribute('rel');button.removeAttribute('aria-label');
+ button.replaceChildren(SOLD_OUT_TEXT);
+ button.setAttribute('role','link');button.setAttribute('aria-disabled','true');button.tabIndex=-1;
  button.classList.add('is-soldout');button.onclick=event=>event.preventDefault();
  return button;
 }
@@ -144,7 +149,7 @@ export function preloadPhotos(product){for(const path of new Set(photoPaths(prod
 
 const subtitle=product=>[noteOf(product),product.colors.length?product.colors.length+' ngjyra':''].filter(Boolean).join(' · ');
 
-export function createCard(product,{style='slate',selection=initialSelection(product),eager=false,onOpen,onSelect,brand=BRANDS.reka,custom}={}){
+export function createCard(product,{style='slate',selection=initialSelection(product),eager=false,onOpen,onSelect,brand=BRANDS.reka,custom,saved=false,onSave}={}){
  if(style==='custom'&&!custom)style='slate';   // a custom card without (valid) settings is the Hark card
  const card=element('article','','card '+style),picture=element('div','','product-image'),image=element('img'),body=element('div','','card-body');
  let shown=imageURL(photoOf(product,selection));   // the photo of the selected option, else the main photo (properties.js)
@@ -174,6 +179,13 @@ export function createCard(product,{style='slate',selection=initialSelection(pro
  const prices=priceSync(product,selection,{placePrice:row=>note.after(row),placeBadge:badge=>picture.append(badge)});   // the price row and the badge follow the selected option
  body.append(title,note,buildOptions(product,selection,()=>{update();showPhoto();prices.refresh();onSelect?.()},{compact:true}),order);
  if(prices.row)note.after(prices.row);if(prices.badge)picture.append(prices.badge);
- update();if(sold){lockOrder(order);card.classList.add('is-soldout');picture.append(soldOutBadge())}
+ update();if(sold){lockOrder(order);card.classList.add('is-soldout')}
+ // The heart of the saved list (phones only, see sidebar.js): on the right of the photo, since the sale badge is on the left. Not on a product that is out of stock.
+ if(onSave&&!sold){
+  const heart=element('button','','heart');heart.type='button';heart.dataset.save=product.id;heart.innerHTML=HEART_ICON;
+  heart.setAttribute('aria-label','Ruaj '+product.name+' në listë');heart.setAttribute('aria-pressed',String(saved));
+  heart.onclick=event=>{event.stopPropagation();onSave(product)};heart.onkeydown=event=>event.stopPropagation();   // the photo opens the popup on Enter/Space: not when the heart has the key
+  picture.append(heart);
+ }
  card.append(picture,body);return card;
 }

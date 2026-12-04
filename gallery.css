@@ -110,12 +110,13 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
 .g-search input::placeholder{color:var(--gMuted)}
 .g-search input::-webkit-search-cancel-button{display:none}
 .g-clear{width:32px;height:32px;border-radius:50%;font-size:22px;line-height:1;color:var(--gInk);background:color-mix(in srgb,var(--gInk) 10%,transparent)}
-.g-count{flex:none;font-size:12px;white-space:nowrap}
+.g-count{flex:none;font-size:12px;white-space:nowrap;color:color-mix(in srgb,var(--gInk) 76%,transparent)}
 .g-bar{position:sticky;top:var(--topH);z-index:20;margin-top:16px;padding:10px 0;background:color-mix(in srgb,var(--gBg) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-block:1px solid var(--gLine)}
 .g-chips-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:2px}
 .g-chips-row::-webkit-scrollbar{display:none}
 .g-chip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--gLine);font:500 14px var(--body);white-space:nowrap;transition:background .2s,color .2s}
-.g-chip small{font-size:11px;opacity:.6}
+.g-chip small{font-size:11px;opacity:.78}   /* the counts must read (4.5:1) on every chip colour, selected or not */
+.g-chip[aria-pressed=true] small{opacity:.9}
 .g-chip[aria-pressed=true]{background:var(--gInk);color:var(--gBg);box-shadow:none}
 .g[data-skin=bars] .g-chip{border-radius:10px}
 .g[data-skin=bars] .g-chip[aria-pressed=true]{background:var(--gAccent);color:var(--gAccentText)}
@@ -151,9 +152,9 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
  .g[data-skin=restaurant] .g-card:hover .g-tile{box-shadow:0 28px 44px -26px color-mix(in srgb,var(--gInk) 45%,transparent)}
  .g[data-skin=bars] .g-card:hover .g-tile{box-shadow:0 0 0 1.5px var(--gAccent),0 24px 50px -22px color-mix(in srgb,var(--gAccent) 70%,transparent)}
 }
-.g-heart{position:absolute;right:8px;top:8px;z-index:2;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#fff 86%,transparent);color:#1d1d17;transition:background .2s,transform .2s}
-.g-heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;transition:fill .2s}
-.g-heart[aria-pressed=true]{background:var(--gAccent);color:var(--gAccentText)}
+.g-heart{position:absolute;right:8px;top:8px;z-index:2;width:42px;height:42px;display:grid;place-items:center;background:none;color:#1d1d17;transition:transform .2s}
+.g-heart svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transition:fill .2s;filter:drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.9))}
+.g-heart[aria-pressed=true]{color:#c8372d}
 .g-heart[aria-pressed=true] svg{fill:currentColor}
 .g-heart.pop{animation:g-heart .4s}
 @keyframes g-heart{50%{transform:scale(1.28)}}
@@ -165,7 +166,7 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
 .g-band-in{display:grid;gap:12px;justify-items:start;padding-block:56px}
 .g-band h2{font:350 clamp(30px,6vw,52px)/1.05 var(--disp);letter-spacing:-.03em;max-width:620px}
 .g[data-skin=bars] .g-band h2{font-weight:800}
-.g-band p{color:var(--gMuted);margin-bottom:10px}
+.g-band p{color:color-mix(in srgb,var(--gInk) 84%,transparent);margin-bottom:10px}   /* the muted grey did not read on the tinted band (4.0:1) */
 .g-foot{background:var(--gDark);color:var(--gDarkText);padding:44px 0 90px}
 .g-foot-in{display:grid;gap:28px}
 @media(min-width:760px){.g-foot-in{grid-template-columns:1fr 1fr;align-items:end}}
@@ -300,8 +301,8 @@ html[data-look=dark] .g-search{background:color-mix(in srgb,var(--gInk) 6%,trans
 .g-qty-btn:focus-visible,.g-qty-in:focus-visible{outline:2px solid var(--gAccent);outline-offset:-3px}
 .g-item .g-qty-label{display:none}.g-item .g-qty{justify-content:flex-start;margin-top:6px}.g-item .g-qty-btn{width:34px;height:34px}.g-item .g-qty-in{width:40px;height:34px;font-size:14px}
 
-/* Out of stock: the product stays, at the bottom, with a band on its photo; the order button is grey and does nothing. */
-.g-soldout{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;padding:7px 10px;border-radius:99px;background:rgba(20,20,20,.88);color:#fff;font:700 12px/1.1 var(--body);letter-spacing:.05em;text-align:center;text-transform:uppercase;pointer-events:none}
-.g-card.is-soldout .g-img,:has(>.g-soldout) img{filter:grayscale(.85);opacity:.6}
-.g-btn.is-soldout,.g-btn.primary.is-soldout{background:#d0d0cb!important;color:#6e6e68!important;box-shadow:none!important;filter:none;transform:none;cursor:not-allowed;pointer-events:none}
-.g-sheet-tile .g-soldout{top:12px;bottom:auto;left:50%;right:auto;width:max-content;transform:translateX(-50%)}   /* in the popup the bottom holds the counter */
+/* Out of stock: the product stays, at the bottom, with a greyed photo; a red "Nuk ka në stok" replaces the order button (the box has none: the same words sit under its text) and does nothing. */
+.g-card.is-soldout .g-img,.g-sheet-tile.is-soldout img{filter:grayscale(.85);opacity:.6}
+.g-btn.is-soldout,.g-btn.primary.is-soldout{background:#d32f2f!important;color:#fff!important;box-shadow:none!important;filter:none;transform:none;cursor:default;pointer-events:none}
+.g-stock{display:block;margin-top:8px;padding:11px 12px;border-radius:99px;background:#d32f2f;color:#fff;font:700 13px/1.1 var(--body);text-align:center}
+.g[data-skin=bars] .g-stock{border-radius:10px}
