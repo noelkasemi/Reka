@@ -3,11 +3,12 @@
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,currentLook,lookFor,luminance,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {MARK_SVG,linkedProductId,linkedChoice} from './brand.js';
-import {qtyStepper,codeLine,lockOrder,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutBadge,syncOptions,thumbStrip} from './card.js';
+import {qtyStepper,codeLine,lockOrder,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutLabel,syncOptions,thumbStrip} from './card.js';
 import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText,isSoldOut,byStock} from './properties.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {markedProducts} from './links.js';
 import {playLink} from './linkfx.js';
+import {createSidebar,isPhone,jumpTarget,labelsOf,scrollToBlock} from './sidebar.js';
 import {MARTINI,MARTINI_DEFAULTS,MARTINI_PRESETS,MARTINI_TEXTS,martiniTheme,martiniTexts,martiniTokens,spotlightOf,searchProducts,categoryNames,groupByCategory,splitDescription,cleanSize,noteOf,orderLine,orderURL,listURL,generalURL,readList,saveList} from './martini-core.js';
 
 export {MARTINI_DEFAULTS,MARTINI_PRESETS,MARTINI_TEXTS,martiniTheme,martiniTexts};
@@ -57,8 +58,9 @@ export function createMartiniCard(product,{index=0,saved=false,selection=initial
  const pack=noteOf(product)||sizesLine(product);
  const text=E('span','m-tx',E('span','m-cat',product.category),E('span','m-nm',product.name));if(pack)text.append(E('span','m-pk',pack));
  const badge=saleBadge(product,'m-sale',selection);if(badge)photo.append(badge);
- const sold=isSoldOut(product);if(sold){card.classList.add('is-soldout');photo.append(soldOutBadge('m-soldout'))}
+ const sold=isSoldOut(product);if(sold)card.classList.add('is-soldout');
  const price=priceBlock(product,'m-price',selection);if(price)text.insertBefore(price,text.querySelector('.m-pk'));
+ if(sold)text.append(soldOutLabel('m-stock'));
  open.append(photo,text);open.onclick=()=>onOpen?.(product);card.append(open);
  if(onSave&&!sold){
   const heart=E('button','m-heart',svg(ICON.heart));heart.type='button';heart.dataset.save=product.id;
@@ -104,7 +106,7 @@ export async function startMartini(catalog){
  // Light or dark: the catalogue's own look unless the visitor chose otherwise (the button in the header).
  const look=lookFor(catalog,'martini',martiniTheme(catalog.theme));
  const paint=dark=>{const tokens=paintMartini(root,look.themes[dark?'dark':'light']);document.body.style.background=tokens.paper;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',tokens.forest);applyLook(dark)};
- const dark0=currentLook(look)==='dark';paint(dark0);
+ const dark0=currentLook(look)==='dark';paint(dark0);document.documentElement.dataset.base=look.base;   // the look the owner designed the page in (pagetext.js applies text colours in that look only)
 
  // Header
  const wa=E('a','m-wa',svg(ICON.chat),E('span','lbl','WhatsApp'));wa.href=generalURL();wa.target='_blank';wa.rel='noopener';wa.setAttribute('aria-label','Na shkruani në WhatsApp');
@@ -159,7 +161,7 @@ export async function startMartini(catalog){
   const sections=!category&&!query.trim()?groupByCategory(shown,names):(shown.length?[['',shown]]:[]);
   host.replaceChildren();let index=0;
   for(const [name,items] of sections){
-   const block=E('section','m-block'),grid=E('div','m-grid');
+   const block=E('section','m-block'),grid=E('div','m-grid');block.dataset.cat=name;   // the sidebar finds the section by this
    if(name)block.append(E('div','m-head',E('i','m-dia'),E('h2','',name),E('span','m-n',String(items.length))));
    for(const product of items)grid.append(createMartiniCard(product,{index:index++,selection:selectionOf(product),saved:list.includes(product.id),onOpen:item=>openSheet(item,shown),onSave:toggleSave}));
    block.append(grid);host.append(block);
@@ -184,11 +186,21 @@ export async function startMartini(catalog){
   for(const heart of root.querySelectorAll('[data-save]'))heart.setAttribute('aria-pressed',String(list.includes(heart.dataset.save)));
   listBtn.lastChild.textContent=fab.querySelector('b').textContent=String(list.length);
   listBtn.setAttribute('aria-label','Lista ime, '+list.length+(list.length===1?' produkt':' produkte'));
+  sidebar.sync();
   fab.classList.toggle('on',list.length>0&&!sheet.open&&!drawer.open);
   const saveBtn=sheet.querySelector('.m-save');
   if(saveBtn){const on=list.includes(sheetList[sheetIndex]?.id);saveBtn.setAttribute('aria-pressed',String(on));saveBtn.lastChild.textContent=on?'E ruajtur':'Ruaj në listë'}
  }
- listBtn.onclick=fab.onclick=()=>openDrawer();
+ // Phones: the ☰ button opens the sidebar (Lista ime, then the categories). A category row clears any filter and search, so its section is on the page, then scrolls there.
+ const sidebar=createSidebar({design:'martini',host:root,logo,labels:labelsOf(catalog),
+  categories:()=>names.map(name=>({name,count:products.filter(product=>product.category===name).length})),
+  saved:{items:()=>list.map(id=>byId.get(id)).filter(Boolean).map(product=>({product,selection:selectionOf(product)})),toggle:toggleSave,clear:()=>{list=[];persist();sync()},persist,listHref:items=>listURL(items)},
+  jump:name=>{
+   if(category||query){input.value=query='';category='';paintChips();render()}
+   scrollToBlock(jumpTarget(host,name),bars());
+  }});
+ top.querySelector('.m-tools').append(sidebar.button);
+ listBtn.onclick=fab.onclick=()=>isPhone()?sidebar.open(true):openDrawer();   // on a phone the list is in the sidebar
 
  // The sticky header + chip bar height, so anchors and scrollIntoView land below them.
  const setStack=()=>document.documentElement.style.setProperty('--stack',bars()+'px');
@@ -272,7 +284,7 @@ export async function startMartini(catalog){
   syncOptions(body,product,selection);
   const save=E('button','m-btn ghost m-save',svg(ICON.heart),E('span','','Ruaj në listë'));save.type='button';save.onclick=()=>toggleSave(product);
   body.append(...(sold?[]:[qtyStepper(selection,()=>{update();persist()},'m-qty')]),E('div','m-acts',order,...(sold?[]:[save])));
-  if(sold){lockOrder(order);photo.append(soldOutBadge('m-soldout'))}
+  if(sold){lockOrder(order);photo.classList.add('is-soldout')}
   sheet.setAttribute('aria-labelledby','m-sh-name');sheet.removeAttribute('aria-label');
   sheet.replaceChildren(E('div','m-sheet-in',photo,body));sync();
  }
