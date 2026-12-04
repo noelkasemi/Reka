@@ -28,7 +28,7 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-logo{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--on-forest)}
 .m-mark{width:34px;height:37px;color:var(--mint);flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .m-word{font:800 1.05rem/1 Nunito,sans-serif;letter-spacing:.09em;white-space:nowrap}
-.m-word span{color:var(--mint)}
+.m-word span{color:var(--mint-light,var(--mint))}   /* the "&" sits on the forest bar: the variant of the accent that reads there */
 .m-tools{display:flex;align-items:center;gap:8px}
 .m-wa,.m-list-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;font-weight:800;white-space:nowrap}
 .m-wa{background:var(--mint);color:var(--on-mint)}
@@ -92,7 +92,7 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);border-color:color-mix(in srgb,var(--ink) 32%,transparent);background:var(--paper-2);background:var(--surface,var(--paper-2));color:var(--ink);font-weight:700;white-space:nowrap;scroll-snap-align:start}   /* a clear outline and a lighter fill: on a phone the chips must stand out from the bar behind them */
 .m-chip small{font-size:.78rem;font-weight:700;opacity:.75}
 .m-chip[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--on-mint);box-shadow:0 2px 8px color-mix(in srgb,var(--mint) 50%,transparent)}
-.m-chip[aria-pressed=true] small{opacity:.85}
+.m-chip[aria-pressed=true] small{opacity:1}
 @media(min-width:900px){.m-chips{margin-inline:-8px;padding-inline:8px;gap:6px}.m-chip{padding:0 10px;gap:6px;font-size:.9rem}}   /* room for focus rings; the row scrolls sideways instead of wrapping */
 
 /* ===== Catalogue ===== */
@@ -116,8 +116,9 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-cat{font:800 .72rem/1.2 var(--font-body,Nunito,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--mint-deep);color:color-mix(in srgb,var(--mint-deep) 78%,var(--ink));overflow-wrap:anywhere}
 .m-nm{font:700 .98rem/1.25 var(--font-body,Nunito,sans-serif);overflow-wrap:anywhere}
 .m-pk{margin-top:auto;align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--paper-2);color:var(--ink);font:700 .76rem var(--font-body,Nunito,sans-serif);max-width:100%;overflow-wrap:anywhere}
-.m-heart{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#17251d;box-shadow:0 2px 10px rgba(0,0,0,.18)}
-.m-heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.m-heart{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;display:grid;place-items:center;background:none;color:#17251d}
+.m-heart svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.9))}
+.m-heart[aria-pressed=true]{color:#c8372d}
 .m-heart[aria-pressed=true] svg{fill:currentColor}
 .m-heart:focus-visible{outline-color:#17251d}
 .m-empty{text-align:center;padding:48px 16px}
@@ -270,8 +271,8 @@ html:has(.m dialog[open]){overflow:hidden}
 .m-qty-btn:focus-visible,.m-qty-in:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
 .m-item .m-qty-label{display:none}.m-item .m-qty{justify-content:flex-start;margin-top:6px}.m-item .m-qty-btn{width:34px;height:34px}.m-item .m-qty-in{width:40px;height:34px;font-size:14px}
 
-/* Out of stock: the product stays, at the bottom, with a band on its photo; the order button is grey and does nothing. */
-.m-soldout{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;padding:7px 10px;border-radius:8px;background:rgba(20,20,20,.88);color:#fff;font:800 .72rem/1.1 var(--font-body,Nunito,sans-serif);letter-spacing:.05em;text-align:center;text-transform:uppercase;pointer-events:none}
-.m-card.is-soldout .m-ph img,:has(>.m-soldout) img{filter:grayscale(.85);opacity:.6}
-.m-btn.is-soldout,.m-btn.mint.is-soldout{background:#d0d0cb!important;border-color:#d0d0cb!important;color:#6e6e68!important;box-shadow:none!important;filter:none;transform:none;cursor:not-allowed;pointer-events:none}
-.m-sheet-in .m-soldout{top:10px;bottom:auto;left:50%;right:auto;width:max-content;transform:translateX(-50%)}
+/* Out of stock: the product stays, at the bottom, with a greyed photo; a red "Nuk ka në stok" replaces the order button (the box has none: the same words sit under its text) and does nothing. */
+.m-card.is-soldout .m-ph img,.m-sh-ph.is-soldout img{filter:grayscale(.85);opacity:.6}
+.m-btn.is-soldout,.m-btn.mint.is-soldout{background:#d32f2f!important;opacity:1!important;border-color:#d32f2f!important;color:#fff!important;box-shadow:none!important;filter:none;transform:none;cursor:default;pointer-events:none}
+.m-stock{display:block;margin-top:auto;padding:11px 12px;border-radius:999px;background:#d32f2f;color:#fff;font:800 .8rem/1.1 var(--font-body,Nunito,sans-serif);text-align:center}
+.m-pk~.m-stock{margin-top:8px}

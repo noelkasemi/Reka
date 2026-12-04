@@ -5,7 +5,8 @@
 import {fontByName,fontsHrefOf} from './fonts.js';
 
 const DESIGNS=['classic','gallery','martini'];
-// [slot, label, group, flags, Klasik selector, Galeri selector, Martini selector]. Flags: t = the wording can be changed, l = one line per item (a list of elements), p = it is a placeholder.
+// [slot, label, group, flags, Klasik selector, Galeri selector, Martini selector]. Flags: t = the wording can be changed, l = one line per item (a list of elements), p = it is a placeholder,
+// u = the colour is not applied to the selected item (the selected category button has its own background, so the owner's colour could not read on it).
 // An empty selector means that design does not have this text. A selector may list several elements: they share one style (and, without flag l, one wording).
 const LIST=[
  ['wa','WhatsApp button (top bar)','Top bar','t','.wa-pill','.g-top .g-wa span','.m-top .m-wa .lbl'],
@@ -25,7 +26,7 @@ const LIST=[
  ['search','Search box text','Search and categories','tp','input[type=search]','.g-search input','.m-search input'],
  ['count','“48 products” counter','Search and categories','','.search>span','.g-count','.m-count'],
  ['all','“All” category button','Search and categories','t','.filters>button:first-child','.g-chips-row .g-chip:first-child','.m-chips .m-chip:first-child'],
- ['chips','Category buttons','Search and categories','','.filters>button','.g-chip','.m-chip'],
+ ['chips','Category buttons','Search and categories','u','.filters>button','.g-chip','.m-chip'],
  ['heading','Category headings','Search and categories','','.cat-head h2','.g-head h2','.m-head h2'],
  ['card-category','Category on the box','Product boxes','','','.g-meta small','.m-card .m-cat'],
  ['card-name','Product name on the box','Product boxes','','.card h3','.g-meta h3','.m-card .m-nm'],
@@ -52,7 +53,7 @@ const LIST=[
  ['foot-links','Links in the footer','Footer','','footer .contacts a, footer .contacts small','.g-foot a, .g-foot small','.m-links a, .m-social a'],
  ['foot-copy','Copyright line','Footer','t','footer .copy','.g-copy-line','.m-copy']
 ];
-export const SLOTS=Object.freeze(LIST.map(([key,label,group,flags,...sel])=>Object.freeze({key,label,group,text:flags.includes('t'),list:flags.includes('l'),attr:flags.includes('p')?'placeholder':'',sel:Object.freeze(Object.fromEntries(DESIGNS.map((design,i)=>[design,sel[i]||''])))})));
+export const SLOTS=Object.freeze(LIST.map(([key,label,group,flags,...sel])=>Object.freeze({key,label,group,text:flags.includes('t'),list:flags.includes('l'),unpressed:flags.includes('u'),attr:flags.includes('p')?'placeholder':'',sel:Object.freeze(Object.fromEntries(DESIGNS.map((design,i)=>[design,sel[i]||''])))})));
 // What the texts say before any change, for the ones that are not on the page until a window or the list is opened (the CMS shows them as hints).
 const DEFAULTS={'popup-order':'Porosit në WhatsApp','popup-save':'Ruaj në listë','drawer-title':'Lista ime','drawer-send':'Dërgo listën në WhatsApp','drawer-clear':'Pastro listën','drawer-empty':'Lista është bosh. Shtypni ♡ te produktet që ju pëlqejnë.','empty':'Nuk u gjet asnjë produkt.'};
 const BY=new Map(SLOTS.map(slot=>[slot.key,slot]));
@@ -94,13 +95,17 @@ export function slotsProblem(value){
 export const boxOf=value=>Object.fromEntries(['color','ribbon'].filter(key=>HEX.test(value?.[key])).map(key=>[key,value[key].toLowerCase()]));
 export const boxProblem=value=>value===undefined||(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>(key==='color'||key==='ribbon')&&(value[key]===''||HEX.test(value[key]))))?'':'The box colours are not valid.';
 
+// A colour is the owner's choice for the look the page starts in (the design sets data-base on <html>, see mode.js lookFor): in the other look the page keeps its own
+// generated colours, which are checked for contrast, so a colour picked on the light page can never turn dark text on the dark page (or the other way round).
+const BASE_LOOK='html:is(:not([data-base]),[data-base=light]:not([data-look=dark]),[data-base=dark][data-look=dark]) ';
 // The stylesheet text for one design: font, size, size on phones, colour.
 export function slotCSS(design,raw){
  let css='';
  for(const [key,part] of Object.entries(slotsOf(raw))){
-  const selector=BY.get(key).sel[design];if(!selector)continue;
-  const declarations=[part.font&&'font-family:'+fontByName(part.font).stack,part.size&&'font-size:'+part.size+'px',part.color&&'color:'+part.color].filter(Boolean).map(rule=>rule+'!important').join(';');
+  const slot=BY.get(key),selector=slot.sel[design];if(!selector)continue;
+  const declarations=[part.font&&'font-family:'+fontByName(part.font).stack,part.size&&'font-size:'+part.size+'px'].filter(Boolean).map(rule=>rule+'!important').join(';');
   if(declarations)css+=selector+'{'+declarations+'}\n';
+  if(part.color)css+=BASE_LOOK+':is('+selector+')'+(slot.unpressed?':not([aria-pressed=true])':'')+'{color:'+part.color+'!important}\n';
   if(part.phone)css+='@media(max-width:640px){'+selector+'{font-size:'+part.phone+'px!important}}\n';
  }
  return css;
