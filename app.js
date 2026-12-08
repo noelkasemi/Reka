@@ -3,6 +3,7 @@ import {profileOf,setOrderMessage} from './brand.js';
 import {startTracking,watchContacts} from './track.js';
 import {applyFonts} from './mode.js';
 import {fontsOf} from './fonts.js';
+import {setQuantity} from './properties.js';
 
 // Picks the page design. The CMS ("Dizajni i faqes") stores it as catalog.layout; ?layout=martini|gallery|classic previews another one without publishing.
 const params=new URLSearchParams(location.search);
@@ -13,6 +14,8 @@ try{catalog=await loadCatalog(requested)}catch(error){console.error(error)}
 if(catalog)applyFonts(document.documentElement,fontsOf(catalog));
 // The order message written in the CMS (Design > Order message); without one the built-in wording is used.
 setOrderMessage(catalog?.orderMessage);
+// No quantity counter on Martini&K catalogues, whichever design they use.
+setQuantity(profileOf(catalog).id!=='martini');
 // Custom catalogues carry their own skin; Restaurant and Bars are chosen by the page.
 const mode=(catalog?.skin||requested)==='bars'?'bars':'restaurant';
 // Google Analytics (does nothing on a page without the Google tag): which catalogue, which business and which design the events belong to.
