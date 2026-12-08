@@ -3,7 +3,7 @@ import {element,imageURL} from './theme.js';
 import {BRANDS,waHref as brandWaHref,orderURL as brandOrderURL,pageLink} from './brand.js';
 import {priceOf,formatPrice} from './price.js';
 import {customCardVars} from './customcard.js';
-import {MAX_QTY,cleanQty,qtyOf,qtyText,cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,allCodes,codeFor,orderVars,choiceParams,hasPopupChoices,priceFor,hasOptionPrices,cardKey,visibleValues,imagesOf,isSoldOut} from './properties.js';
+import {quantityOn,MAX_QTY,cleanQty,qtyOf,qtyText,cleanSize,initialSelection,propertiesOf,selectedOf,pickOption,photoOf,photoPaths,orderParts,allCodes,codeFor,orderVars,choiceParams,hasPopupChoices,priceFor,hasOptionPrices,cardKey,visibleValues,imagesOf,isSoldOut} from './properties.js';
 import {itemOf,orderItemOf,trackLink} from './track.js';
 export {cleanSize,initialSelection};   // the size/selection rules live in properties.js (shared with the server and the CMS)
 
@@ -30,6 +30,7 @@ export const orderDetail=(product,selection)=>[product.name,codeOf(product,selec
 // The quantity counter (− 1 +) of a popup or a list row. prefix = the design's own class (qty, g-qty, m-qty) so each design styles it.
 // Typing is used as it comes and tidied (whole number, 1 to 999) when the field is left; every change calls onChange.
 export function qtyStepper(selection,onChange,prefix='qty'){
+ if(!quantityOn)return '';   // every caller only appends the result
  const row=element('div','',prefix),box=element('div','',prefix+'-box'),minus=element('button','−',prefix+'-btn'),plus=element('button','+',prefix+'-btn'),input=element('input','',prefix+'-in');
  minus.type=plus.type='button';minus.setAttribute('aria-label','Pakëso sasinë');plus.setAttribute('aria-label','Shto sasinë');
  input.type='text';input.inputMode='numeric';input.autocomplete='off';input.setAttribute('aria-label','Sasia');
