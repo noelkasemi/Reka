@@ -115,7 +115,10 @@ export const isSoldOut=product=>product?.soldOut===true;
 export const byStock=(a,b)=>Number(isSoldOut(a))-Number(isSoldOut(b))||(b.priority||0)-(a.priority||0);
 export const MAX_QTY=999;
 export const cleanQty=value=>{const count=Math.floor(Number(value));return Number.isFinite(count)?Math.min(MAX_QTY,Math.max(1,count)):1};
-export const qtyOf=selection=>cleanQty(selection?.qty);
+// Martini&K catalogues take no quantity (app.js turns it off): no counter, and every order is one piece, also from a list saved earlier.
+export let quantityOn=true;
+export const setQuantity=on=>{quantityOn=on};
+export const qtyOf=selection=>quantityOn?cleanQty(selection?.qty):1;
 export const qtyText=selection=>qtyOf(selection)>1?'Sasia: '+qtyOf(selection):'';
 // The variables of the order message (CMS: Design > Order message): the product, its code, one for every property ({Material}, {Size}...) and the code of each ({Material code}).
 // Names are matched without capitals or accents. extra: the message parts only the caller knows ({note}...).
