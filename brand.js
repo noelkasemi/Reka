@@ -35,7 +35,7 @@ export const BRANDS=deepFreeze({
   noscript:'Aktivizoni JavaScript për të parë katalogun, ose telefononi '+MARTINI.phoneLabel+'.',
   documentTitle:'Martini&K — Katalogu i produkteve',
   description:'Katalogu Martini&K: paketime dhe produkte një përdorimshe për restorante, kafene dhe furra. Zgjidhni produktin dhe porositni direkt në WhatsApp.',
-  ogDescription:'Paketime dhe produkte një përdorimshe për Horeca. Porositni direkt në WhatsApp.',
+  ogDescription:'Paketime dhe produkte një përdorimshe për restorante, kafene, furra dhe dërgesa. Porositni direkt në WhatsApp.',
   themeColor:'#15382B',logo:{kind:'mark'},
   texts:{title:'Gjithçka fillon me produktet tona',intro:'Paketime dhe produkte një përdorimshe për restorante, kafene, furra dhe dërgesa. Zgjidhni produktin dhe porositni direkt në WhatsApp.'}
  }
