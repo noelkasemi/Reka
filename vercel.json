@@ -2,13 +2,43 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/:slug([a-z0-9-]+)", "destination": "/index" }
+    {
+      "source": "/:slug([a-z0-9-]+)",
+      "destination": "/index"
+    }
   ],
   "redirects": [
-    { "source": "/", "has": [{ "type": "host", "value": "martini-catalogs.vercel.app" }], "destination": "https://martini.al", "permanent": false },
-    { "source": "/", "destination": "https://reka.al", "permanent": false }
+    {
+      "source": "/black-friday",
+      "destination": "https://reka-catalogs.vercel.app/festat-e-fundvitit",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "martini-catalogs.vercel.app"
+        }
+      ],
+      "destination": "https://martini.al",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "destination": "https://reka.al",
+      "permanent": false
+    }
   ],
   "headers": [
-    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
   ]
 }
