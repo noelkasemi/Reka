@@ -9,6 +9,28 @@
   ],
   "redirects": [
     {
+      "source": "/:p(martini)",
+      "has": [
+        {
+          "type": "host",
+          "value": "katalog.martini.al"
+        }
+      ],
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/:p(martini)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "katalog.martini.al"
+        }
+      ],
+      "destination": "https://katalog.martini.al/",
+      "permanent": false
+    },
+    {
       "source": "/black-friday",
       "destination": "https://reka-catalogs.vercel.app/festat-e-fundvitit",
       "permanent": false
@@ -27,7 +49,13 @@
     {
       "source": "/",
       "destination": "https://reka.al",
-      "permanent": false
+      "permanent": false,
+      "missing": [
+        {
+          "type": "host",
+          "value": "katalog.martini.al"
+        }
+      ]
     }
   ],
   "headers": [
