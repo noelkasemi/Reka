@@ -3,6 +3,22 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/c/restaurant/:path*",
+      "destination": "https://rekahoreca-catalog.vercel.app/:path*"
+    },
+    {
+      "source": "/c/bars/:path*",
+      "destination": "https://reka-bars.vercel.app/:path*"
+    },
+    {
+      "source": "/assets/bars/:file*",
+      "destination": "https://reka-bars.vercel.app/assets/bars/:file*"
+    },
+    {
+      "source": "/assets/:file(p\\d.*)",
+      "destination": "https://rekahoreca-catalog.vercel.app/assets/:file"
+    },
+    {
       "source": "/:slug([a-z0-9-]+)",
       "destination": "/index"
     }
@@ -21,14 +37,14 @@
     },
     {
       "source": "/:p(martini)",
-      "missing": [
+      "destination": "https://katalog.martini.al/",
+      "permanent": false,
+      "has": [
         {
           "type": "host",
-          "value": "katalog.martini.al"
+          "value": "katalog.reka.al"
         }
-      ],
-      "destination": "https://katalog.martini.al/",
-      "permanent": false
+      ]
     },
     {
       "source": "/black-friday",

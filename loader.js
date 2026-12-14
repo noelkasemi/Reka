@@ -1,3 +1,26 @@
+// Old Vercel addresses go to the new ones, handing over what this browser remembers (who referred the visitor, "Lista ime"):
+// storage does not cross addresses. It travels after "#", so it reaches no server and no report.
+(function(){
+ var KEYS=/^(reka-team|reka-visitor|reka-color-mode|(reka|martini)-list-[a-z0-9-]+)$/,to='';
+ try{
+  var host=location.hostname,path=location.pathname,root=path==='/'||path==='/index';
+  if(host==='katalog.reka.al'||host==='katalog.martini.al'){
+   var found=location.hash.match(/^#move=(.*)$/);if(!found)return;
+   history.replaceState(null,'',path+location.search);
+   var data=JSON.parse(decodeURIComponent(found[1]));
+   for(var key in data)if(KEYS.test(key)&&typeof data[key]==='string'&&localStorage.getItem(key)===null)localStorage.setItem(key,data[key]);
+   return;
+  }
+  if(path==='/martini'&&(host==='reka-catalogs.vercel.app'||host==='martini-catalogs.vercel.app'))to='https://katalog.martini.al/';
+  else if(host==='reka-catalogs.vercel.app')to='https://katalog.reka.al'+path;
+  else if(host==='rekahoreca-catalog.vercel.app'&&root)to='https://katalog.reka.al/restaurant';
+  else if(host==='reka-bars.vercel.app'&&root)to='https://katalog.reka.al/bars';
+  if(!to)return;
+  var saved={};try{for(var i=0;i<localStorage.length;i++){var name=localStorage.key(i);if(KEYS.test(name))saved[name]=localStorage.getItem(name)}}catch(e){}
+  location.replace(to+location.search+(Object.keys(saved).length?'#move='+encodeURIComponent(JSON.stringify(saved)):''));
+ }catch(e){}
+})();
+
 // Cat loading screen. Classic script (not a module) so it can run from <head> and cover the page before app.js loads.
 (function(){
  const cat='<svg class="cat" viewBox="0 0 200 170" aria-hidden="true"><ellipse class="shadow" cx="100" cy="163" rx="64" ry="6"/><g class="tail"><path d="M142 138c34 4 44-34 24-48"/></g><ellipse class="fur" cx="100" cy="132" rx="46" ry="32"/><g class="paws"><ellipse cx="80" cy="158" rx="14" ry="9"/><ellipse cx="120" cy="158" rx="14" ry="9"/></g><g class="head"><path class="fur" d="M62 72 58 34l28 18z"/><path class="fur" d="M138 72l4-38-28 18z"/><path class="inner" d="M66 62l-2-17 14 9z"/><path class="inner" d="M134 62l2-17-14 9z"/><ellipse class="fur" cx="100" cy="82" rx="42" ry="36"/><path class="stripe" d="M100 48v10M91 50l3 9M109 50l-3 9"/><g class="eyes"><ellipse cx="84" cy="80" rx="4.5" ry="6.5"/><ellipse cx="116" cy="80" rx="4.5" ry="6.5"/></g><circle class="cheek" cx="71" cy="94" r="7"/><circle class="cheek" cx="129" cy="94" r="7"/><path class="nose" d="M95 90h10l-5 6z"/><path class="mouth" d="M100 96q-5 7-11 3M100 96q5 7 11 3"/><path class="whisk" d="M62 90l-18-4M62 95l-18 4M138 90l18-4M138 95l18 4"/><g class="hat"><path d="M70 52C72 28 96 8 126 14 116 24 122 42 132 52z" fill="#d62828"/><rect x="63" y="45" width="74" height="14" rx="7" fill="#fff"/><circle cx="127" cy="13" r="8" fill="#fff"/></g></g><path class="thread" d="M152 152q-20 14-34 6"/><g class="yarn"><circle cx="164" cy="150" r="13"/><path d="M154 146q10 6 20-2M153 152q11 6 22 0"/></g></svg>';
