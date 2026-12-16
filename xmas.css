@@ -2,7 +2,8 @@
    --xm is the colour of the boxes (the catalogue's button colour, set by xmas.js); --xm-line is the same colour for outlines, ribbons and bows,
    lightened in dark mode so it still shows on a dark page. */
 [data-holiday=xmas]{--xm:#8a1f3a;--xm-line:var(--xm-rib,var(--xm));--xm-tint:color-mix(in srgb,var(--xm) 9%,#fff);--xm-shade:color-mix(in srgb,var(--xm) 24%,#fff);--lh:32px;--t:14px;--w:20px;--bh:42px;--bw:92px;--fl:15px;--rb:26px}
-html[data-holiday=xmas][data-look=dark]{--xm-line:var(--xm-rib,color-mix(in srgb,var(--xm) 50%,#fff));--xm-tint:color-mix(in srgb,var(--xm) 24%,#171210);--xm-shade:color-mix(in srgb,var(--xm) 34%,#241c18)}
+/* --xm-d*: the owner's own dark mode box colours (CMS: Colors > Dark mode), set by xmas.js */
+html[data-holiday=xmas][data-look=dark]{--xm-line:var(--xm-dline,var(--xm-rib,color-mix(in srgb,var(--xm) 50%,#fff)));--xm-tint:var(--xm-dtint,color-mix(in srgb,var(--xm) 24%,#171210));--xm-shade:var(--xm-dshade,color-mix(in srgb,var(--xm) 34%,#241c18))}
 
 /* garland under the nav bar: a pine swag, fairy lights, a red bow on every anchor and a ball or star hanging from every swag; it fades away once you scroll so it never covers the categories */
 .xm-garland{position:absolute;left:0;right:0;top:100%;height:62px;pointer-events:none;z-index:2;transition:opacity .3s}
