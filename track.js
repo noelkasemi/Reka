@@ -6,7 +6,14 @@ const send=(...args)=>{try{if(typeof window.gtag==='function')window.gtag(...arg
 // The catalogue, business and design are written onto each event: our Google tag ignores the page's gtag('config') and does not copy
 // custom values given with gtag('set') onto events (tried on the real tag, 2026-11-26).
 let common={};
-export const track=(name,params={})=>send('event',name,{...common,...params});
+// Meta (Facebook/Instagram) pixel: index.html defines fbq() only on Reka pages that are not muted; elsewhere this does nothing.
+// GA4 event -> Meta standard event. An order or list is a Lead (the order itself happens in WhatsApp, so Meta cannot see a purchase); Lek amounts go under currency ALL.
+const META={view_item:'ViewContent',search:'Search',whatsapp_contact:'Contact'};
+const metaSend=(name,params)=>{try{if(typeof window.fbq!=='function')return;
+ if(name==='whatsapp_order'||name==='whatsapp_list'){const items=params.items||[];window.fbq('track','Lead',{content_name:common.catalogue||'',content_ids:items.map(i=>i.item_id),content_type:'product',num_items:items.length,currency:'ALL',value:items.reduce((sum,i)=>sum+(Number(i.price)||0)*(Number(i.quantity)||1),0)});return}
+ const standard=META[name];if(!standard)return;
+ window.fbq('track',standard,name==='view_item'?{content_ids:(params.items||[]).map(i=>i.item_id),content_name:params.items?.[0]?.item_name,content_type:'product'}:name==='search'?{search_string:params.search_term}:{})}catch{}};
+export const track=(name,params={})=>{send('event',name,{...common,...params});metaSend(name,params)};
 // Keeps the three values, then sends the page view. index.html switches the tag's own page view off with gtag('set',{send_page_view:false})
 // BEFORE gtag('js'); without that line every visit counts two page views.
 export const startTracking=defaults=>{common={...defaults,...contextOf()};track('page_view')};
