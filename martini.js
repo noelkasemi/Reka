@@ -1,7 +1,7 @@
 // "Martini" page design: Martini&K's hero, cards and footer with the Galeri catalogue experience (sections, search, categories, saved list).
 // Same catalog.json as the other designs. Pure logic lives in martini-core.js; this file is the DOM. Business details are fixed (see MARTINI).
 import {element,imageURL,sharedSlug} from './theme.js';
-import {applyLook,currentLook,lookFor,luminance,modeButton,saveChoice,MODE_KEY} from './mode.js';
+import {applyLook,liveLook,currentLook,lookFor,luminance,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {MARK_SVG,linkedProductId,linkedChoice} from './brand.js';
 import {qtyStepper,codeLine,lockOrder,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutLabel,syncOptions,thumbStrip} from './card.js';
 import {initialSelection,propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText,isSoldOut,byStock} from './properties.js';
@@ -112,6 +112,7 @@ export async function startMartini(catalog){
  const wa=E('a','m-wa',svg(ICON.chat),E('span','lbl','WhatsApp'));wa.href=generalURL();wa.target='_blank';wa.rel='noopener';wa.setAttribute('aria-label','Na shkruani në WhatsApp');
  const listBtn=E('button','m-list-btn',svg(ICON.list),E('span','lbl','Lista ime'),E('b','','0'));listBtn.type='button';listBtn.setAttribute('aria-label','Lista ime');
  const toggle=look.toggle?modeButton({dark:dark0,onToggle:dark=>{saveChoice(MODE_KEY,dark?'dark':'light');paint(dark)}}):null;
+ liveLook({look,make:next=>lookFor(next,'martini',martiniTheme(next.theme)),paint,button:toggle});
  const top=E('header','m-top',E('div','m-wrap',logo(),E('div','m-tools',...[toggle,wa,listBtn].filter(Boolean))));
 
  // Hero: headline, stamps, counters, floating products and the featured strip

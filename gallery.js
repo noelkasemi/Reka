@@ -1,7 +1,7 @@
 // "Galeri" page design: an alternative to the classic catalog layout. Same catalog.json (products, sizes, colors, featured, order),
 // so everything the CMS edits keeps working. Restaurants get the light "Atelier" skin, bars the dark "Nocturne" skin; the palette is editable.
 import {element,imageURL,sharedSlug} from './theme.js';
-import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
+import {applyLook,liveLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {qtyStepper,categoryNames,cleanSize,codeLine,noteOf,initialSelection,listLine,lockOrder,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutLabel,syncOptions,thumbStrip} from './card.js';
 import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText,allCodes,choiceParams,isSoldOut,byStock} from './properties.js';
 import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId,linkedChoice} from './brand.js';
@@ -121,9 +121,11 @@ export async function startGallery(catalog,mode){
  const dark0=currentLook(look)==='dark';paint(dark0);document.documentElement.dataset.base=look.base;   // the look the owner designed the page in (pagetext.js applies text colours in that look only)
 
  const logo=()=>{const link=E('a','g-logo');link.href='#';link.setAttribute('aria-label',brand.name+', kreu');link.innerHTML=logoMarkup(brand);link.classList.toggle('mk',brand.logo.kind==='mark');return link};
+ const toggle=look.toggle?modeButton({dark:dark0,onToggle:dark=>{saveChoice(MODE_KEY,dark?'dark':'light');paint(dark)}}):null;
+ liveLook({look,make:next=>lookFor(next,'gallery',galleryTheme(next.theme,mode)),paint,button:toggle});
  const wa=E('a','g-wa',svg(ICON.chat),E('span','','WhatsApp'));wa.href=generalURL(brand);wa.target='_blank';wa.rel='noopener';
  const listBtn=E('button','g-pill',svg(ICON.list),E('span','','Lista ime'),E('b','','0'));listBtn.type='button';
- const top=E('header','g-top',E('div','g-wrap g-top-in',logo(),E('div','g-top-actions',...[look.toggle&&modeButton({dark:dark0,onToggle:dark=>{saveChoice(MODE_KEY,dark?'dark':'light');paint(dark)}}),wa,listBtn].filter(Boolean))));
+ const top=E('header','g-top',E('div','g-wrap g-top-in',logo(),E('div','g-top-actions',...[toggle,wa,listBtn].filter(Boolean))));
 
  // Hero + rotating showcase of the chosen products
  const picks=spotlightOf(products);let pick=0,timer;

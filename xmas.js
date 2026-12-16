@@ -174,11 +174,15 @@ function snowing(host,{snow,button,fixed}){
 
 // Decorates one root (the page, or a preview stage). Safe to call again after the root was redrawn.
 // accent = the catalogue's button colour (the colour of the boxes); gifts/ground are for customer pages and the Design preview, not the CMS itself.
+// The box colours on a page (the CMS phone calls this too, to repaint without a reload).
+export function paintBox(target,{accent,own=false,ribbon,dark}={}){
+ target.style.setProperty('--xm',accentOf(accent,own));ribbon&&/^#[0-9a-f]{6}$/i.test(ribbon)?target.style.setProperty('--xm-rib',ribbon):target.style.removeProperty('--xm-rib');
+ for(const [name,value] of [['--xm-dtint',dark?.boxColor],['--xm-dshade',dark?.boxColor&&'color-mix(in srgb,'+dark.boxColor+' 88%,#fff)'],['--xm-dline',dark?.boxRibbon]])value?target.style.setProperty(name,value):target.style.removeProperty(name);
+}
 export async function dress(root,{snow=true,button=false,fixed=false,hats=true,accent,own=false,ribbon,dark,box=true,scene=false}={}){
  await css();
  const target=root===document?document.documentElement:root;
- target.style.setProperty('--xm',accentOf(accent,own));ribbon&&/^#[0-9a-f]{6}$/i.test(ribbon)?target.style.setProperty('--xm-rib',ribbon):target.style.removeProperty('--xm-rib');
- for(const [name,value] of [['--xm-dtint',dark?.boxColor],['--xm-dshade',dark?.boxColor&&'color-mix(in srgb,'+dark.boxColor+' 88%,#fff)'],['--xm-dline',dark?.boxRibbon]])value?target.style.setProperty(name,value):target.style.removeProperty(name);
+ paintBox(target,{accent,own,ribbon,dark});
  garland(root);if(hats)hat(root);
  if(box)gifts(root);if(scene)ground();
  snowing(fixed?document.body:root,{snow,button,fixed});
