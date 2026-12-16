@@ -59,7 +59,7 @@ const DEFAULTS={'popup-order':'Porosit në WhatsApp','popup-save':'Ruaj në list
 const BY=new Map(SLOTS.map(slot=>[slot.key,slot]));
 export const slotsFor=design=>SLOTS.filter(slot=>slot.sel[design]);
 
-const HEX=/^#[0-9a-f]{6}$/i,PARTS=['text','font','size','phone','color'];
+const HEX=/^#[0-9a-f]{6}$/i,PARTS=['text','font','size','phone','color','dark'];
 const sizeOk=value=>Number.isInteger(value)&&value>=8&&value<=120;
 // What a catalogue really stores: only known slots and valid values, empty ones left out.
 export function slotsOf(value){
@@ -73,6 +73,7 @@ export function slotsOf(value){
   if(sizeOk(part.size))entry.size=part.size;
   if(sizeOk(part.phone))entry.phone=part.phone;
   if(HEX.test(part.color))entry.color=part.color.toLowerCase();
+  if(HEX.test(part.dark))entry.dark=part.dark.toLowerCase();
   if(Object.keys(entry).length)out[key]=entry;
  }
  return out;
@@ -87,7 +88,7 @@ export function slotsProblem(value){
   if(part.text!==undefined&&(!slot.text||typeof part.text!=='string'||part.text.length>600))return 'The text settings are not valid.';
   if(part.font!==undefined&&part.font!==''&&!fontByName(part.font))return 'The text settings are not valid.';
   for(const name of ['size','phone'])if(part[name]!==undefined&&part[name]!==null&&!sizeOk(part[name]))return 'Text sizes must be whole numbers from 8 to 120.';
-  if(part.color!==undefined&&part.color!==''&&!HEX.test(part.color))return 'The text settings are not valid.';
+  if(['color','dark'].some(name=>part[name]!==undefined&&part[name]!==''&&!HEX.test(part[name])))return 'The text settings are not valid.';
  }
  return '';
 }
@@ -106,6 +107,7 @@ export function slotCSS(design,raw){
   const declarations=[part.font&&'font-family:'+fontByName(part.font).stack,part.size&&'font-size:'+part.size+'px'].filter(Boolean).map(rule=>rule+'!important').join(';');
   if(declarations)css+=selector+'{'+declarations+'}\n';
   if(part.color)css+=BASE_LOOK+':is('+selector+')'+(slot.unpressed?':not([aria-pressed=true])':'')+'{color:'+part.color+'!important}\n';
+  if(part.dark)css+='html[data-base=light][data-look=dark] :is('+selector+')'+(slot.unpressed?':not([aria-pressed=true])':'')+'{color:'+part.dark+'!important}\n';   // picked for the dark look of a light page
   if(part.phone)css+='@media(max-width:640px){'+selector+'{font-size:'+part.phone+'px!important}}\n';
  }
  return css;
@@ -150,7 +152,8 @@ export function describeSlots(doc,design){
  for(const slot of slotsFor(design)){
   const elements=find(doc,slot.sel[design]);if(!elements.length){out[slot.key]={text:DEFAULTS[slot.key]||'',size:0,count:0};continue}
   const text=slot.attr?elements.map(element=>element.dataset.ptOrig??element.getAttribute(slot.attr)??'')[0]:[...new Set(elements.map(element=>element.dataset.ptOrig??firstText(element)?.nodeValue.trim()??''))].filter(Boolean).join(slot.list?'\n':' / ');
-  out[slot.key]={text,size:Math.round(parseFloat(doc.defaultView.getComputedStyle(elements[0]).fontSize))||0,count:elements.length};
+  const computed=doc.defaultView.getComputedStyle(elements[0]),rgb=String(computed.color).match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+  out[slot.key]={text,size:Math.round(parseFloat(computed.fontSize))||0,count:elements.length,...(rgb?{color:'#'+rgb.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join('')}:{})};
  }
  return out;
 }

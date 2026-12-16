@@ -1,5 +1,5 @@
 import {applyTheme,element,loadCatalog,imageURL,sharedSlug} from './theme.js';
-import {applyLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
+import {applyLook,liveLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {qtyStepper,buildOptions,cardStyleName,categoryNames,codeLine,createCard,initialSelection,listLine,lockOrder,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip,HEART_ICON} from './card.js';
 import {photoOf,propertyText,descriptionFor,hasRuleText,allCodes,choiceParams,restoreSelection,isSoldOut,byStock} from './properties.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
@@ -143,7 +143,8 @@ try{
  paint(dark0);style=cardStyleName(catalog.cardStyle);
  // The custom card (Forma e kartës > Custom design): its settings from the catalogue; without valid ones the Hark card is used.
  custom=customCardOf(catalog);if(style==='custom'&&!custom)style='slate';
- const wa=$('.wa-pill'),actions=element('div','','top-actions');wa.replaceWith(actions);actions.append(...(look.toggle?[modeButton({dark:dark0,onToggle:dark=>{saveChoice(MODE_KEY,dark?'dark':'light');paint(dark)}})]:[]),wa);
+ const wa=$('.wa-pill'),actions=element('div','','top-actions');wa.replaceWith(actions);const toggle=look.toggle?modeButton({dark:dark0,onToggle:dark=>{saveChoice(MODE_KEY,dark?'dark':'light');paint(dark)}}):null;actions.append(...(toggle?[toggle]:[]),wa);
+ liveLook({look,make:next=>lookFor(next,'classic'),paint,button:toggle});
  document.title=documentTitle(brand,{design:'classic',mode,name:catalog.name});renderHero(heroOf(brand,mode,catalog.texts));
  products=catalog.products.filter(product=>product.visible).sort(byStock);
  const names=order=categoryNames(catalog,products);
