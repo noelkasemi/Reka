@@ -35,7 +35,8 @@ html[data-xm-scrolled] .xm-garland{opacity:0}
 /* gift boxes: the card is the box, with a lid (ribbon, snowflakes, bow) on top and a side face on the right, like a real present.
    Sizes come from --lh (lid height), --t (top face), --w (side depth), --bh/--bw (bow), so phones get a smaller lid (see the end). The side faces keep fixed angles,
    so --w = 1.43 x --t keeps the top face and the side face meeting at the corner. */
-[data-holiday=xmas] :is(.card,.g-card,.m-card):not(dialog *){margin:calc(var(--lh) + var(--bh) - 12px) calc(var(--w) + 6px) 10px 0;background:var(--xm-tint);border:2px solid var(--xm-line);border-radius:3px 3px 16px 16px;box-shadow:0 12px 18px -10px color-mix(in srgb,var(--xm) 45%,transparent);transform-origin:50% 100%}
+[data-holiday=xmas] :is(.card,.g-card,.m-card):not(dialog *){margin:calc(var(--lh) + var(--bh) - 12px) calc(var(--w) + 6px) 10px 0;background:var(--xm-tint);border:2px solid var(--xm-line);border-radius:4px;box-shadow:0 12px 18px -10px color-mix(in srgb,var(--xm) 45%,transparent);transform-origin:50% 100%}
+[data-holiday=xmas] .card:not(dialog *) .card-body{border-bottom-left-radius:2px;border-bottom-right-radius:2px}
 [data-holiday=xmas] .xm-gift{position:absolute;inset:0;pointer-events:none;z-index:6}
 [data-holiday=xmas] .xm-gift b,[data-holiday=xmas] .xm-lidg{position:absolute;box-sizing:border-box}
 [data-holiday=xmas] .xm-lidg{inset:0;transform-origin:20% 0;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
@@ -47,7 +48,7 @@ html[data-xm-scrolled] .xm-garland{opacity:0}
 [data-holiday=xmas] .xm-lf::after{right:15%}
 [data-holiday=xmas] .xm-lt{left:-8px;width:calc(100% + 16px);top:calc(5px - var(--lh) - var(--t));height:var(--t);border-bottom-width:0;border-radius:4px 4px 0 0;background:var(--rib),var(--xm-shade);transform-origin:0 100%;transform:skewX(-55deg)}
 [data-holiday=xmas] .xm-ls{left:calc(100% + 6px);top:calc(5px - var(--lh));width:var(--w);height:var(--lh);border-left-width:0;border-radius:0 5px 5px 0;background:var(--xm-shade);transform-origin:0 0;transform:skewY(-35deg)}
-[data-holiday=xmas] .xm-bs{left:calc(100% + 1px);top:-2px;width:var(--w);height:calc(100% + 4px);border-left-width:0;border-radius:0 0 12px 0;background:var(--xm-shade);transform-origin:0 0;transform:skewY(-35deg)}
+[data-holiday=xmas] .xm-bs{left:calc(100% + 1px);top:-2px;width:var(--w);height:calc(100% + 4px);border-left-width:0;border-radius:0 0 4px 0;background:var(--xm-shade);transform-origin:0 0;transform:skewY(-35deg)}
 [data-holiday=xmas] .xm-bow{left:calc(50% + var(--t)*.7);top:calc(10px - var(--lh) - var(--bh));width:var(--bw);height:var(--bh);margin-left:calc(var(--bw)/-2);background:var(--xm-line);-webkit-mask:var(--bow) center/contain no-repeat;mask:var(--bow) center/contain no-repeat;--bow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 44'%3E%3Cpath fill-rule='evenodd' d='M40 26C32 38 3 39 3 21C3 5 30 8 40 24ZM35 25C29 32 10 33 10 22C10 12 28 14 35 23ZM40 26C48 38 77 39 77 21C77 5 50 8 40 24ZM45 25C51 32 70 33 70 22C70 12 52 14 45 23Z'/%3E%3Crect x='34' y='21' width='12' height='13' rx='4'/%3E%3Cpath d='M36 32L27 43H35L40 36ZM44 32L53 43H45L40 36Z'/%3E%3C/svg%3E")}
 
 /* hover (mouse): the box shakes and the lid hops; the sparkles come from xmas.js */
@@ -64,9 +65,9 @@ html[data-xm-scrolled] .xm-garland{opacity:0}
 /* phones (almost all customers): a smaller lid, bow and side face so a box costs about 40 px of height instead of 74, tighter gaps, a lighter shadow */
 @media (max-width:640px){
  [data-holiday=xmas]{--lh:24px;--t:8px;--w:12px;--bh:30px;--bw:66px;--fl:11px;--rb:18px}
- [data-holiday=xmas] :is(.card,.g-card,.m-card):not(dialog *){margin-bottom:4px;box-shadow:0 6px 8px -6px color-mix(in srgb,var(--xm) 45%,transparent);border-radius:3px 3px 14px 14px}
+ [data-holiday=xmas] :is(.card,.g-card,.m-card):not(dialog *){margin-bottom:4px;box-shadow:0 6px 8px -6px color-mix(in srgb,var(--xm) 45%,transparent);border-radius:4px}
  [data-holiday=xmas] .xm-lf{border-radius:5px}
- [data-holiday=xmas] .xm-bs{border-radius:0 0 10px 0}
+ [data-holiday=xmas] .xm-bs{border-radius:0 0 4px 0}
  .xm-ground{height:84px}
 }
 @media (prefers-reduced-motion:reduce){.xm-b,.xm-sw,.xm-shake{animation:none}.xm-lidg{transition:none}.xm-burst{display:none}}

@@ -78,10 +78,19 @@ function fly(dialog,card){
 function arm(){
  if(armed)return;armed=true;
  // hover: the box shakes and throws a few sparkles (mouse only)
+ // the visit ends when the pointer is well clear of where the box rests (24px: how far the shake swings it)
+ let shaken=null;
+ document.addEventListener('pointermove',event=>{
+  if(!shaken)return;const {left,right,top,bottom}=shaken.box,x=event.clientX,y=event.clientY;
+  if(x<left-24||x>right+24||y<top-24||y>bottom+24)shaken=null;
+ },{passive:true});
  document.addEventListener('pointerover',event=>{
   if(event.pointerType!=='mouse'||reduced())return;
   const card=event.target.closest?.(CARDS);
   if(!card||card.contains(event.relatedTarget)||!card.querySelector(':scope>.xm-gift'))return;
+  // one shake per visit: the shaking box slides out from under the pointer and back again, which looks like a new visit
+  if(shaken?.card===card)return;
+  shaken={card,box:card.getBoundingClientRect()};
   card.classList.remove('xm-shake');void card.offsetWidth;card.classList.add('xm-shake');burst(card,9);
   card.addEventListener('animationend',()=>card.classList.remove('xm-shake'),{once:true});
  });
