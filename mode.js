@@ -75,7 +75,8 @@ export function darkClassic(theme){
 // A light page gets a generated dark look. A dark Galeri page keeps its own look and gets the light defaults. A dark Klasik page has no toggle.
 export function lookFor(catalog,layout,own){
  const gallery=layout==='gallery'||layout==='martini',lightGallery=layout==='martini'?LIGHT_MARTINI:LIGHT_GALLERY,mine=valid(gallery?lightGallery:LIGHT_CLASSIC,own||catalog?.theme);
- if(!isDarkBg(gallery?mine.gBg:mine.cream))return {base:'light',toggle:true,themes:{light:mine,dark:gallery?darkGallery(mine):darkClassic(mine)}};
+ // catalog.darkTheme: the colours the owner picked for the dark look (CMS: Colors > Dark); the rest stay automatic. A dark page's own colours are already its dark look.
+ if(!isDarkBg(gallery?mine.gBg:mine.cream))return {base:'light',toggle:true,themes:{light:mine,dark:valid(gallery?darkGallery(mine):darkClassic(mine),catalog?.darkTheme)}};
  if(gallery)return {base:'dark',toggle:true,themes:{light:lightGallery,dark:mine}};
  return {base:'dark',toggle:false,themes:{light:mine,dark:mine}};
 }
