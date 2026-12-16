@@ -174,20 +174,21 @@ function snowing(host,{snow,button,fixed}){
 
 // Decorates one root (the page, or a preview stage). Safe to call again after the root was redrawn.
 // accent = the catalogue's button colour (the colour of the boxes); gifts/ground are for customer pages and the Design preview, not the CMS itself.
-export async function dress(root,{snow=true,button=false,fixed=false,hats=true,accent,own=false,ribbon,box=true,scene=false}={}){
+export async function dress(root,{snow=true,button=false,fixed=false,hats=true,accent,own=false,ribbon,dark,box=true,scene=false}={}){
  await css();
  const target=root===document?document.documentElement:root;
  target.style.setProperty('--xm',accentOf(accent,own));ribbon&&/^#[0-9a-f]{6}$/i.test(ribbon)?target.style.setProperty('--xm-rib',ribbon):target.style.removeProperty('--xm-rib');
+ for(const [name,value] of [['--xm-dtint',dark?.boxColor],['--xm-dshade',dark?.boxColor&&'color-mix(in srgb,'+dark.boxColor+' 88%,#fff)'],['--xm-dline',dark?.boxRibbon]])value?target.style.setProperty(name,value):target.style.removeProperty(name);
  garland(root);if(hats)hat(root);
  if(box)gifts(root);if(scene)ground();
  snowing(fixed?document.body:root,{snow,button,fixed});
 }
 
 // Whole page: the pages (cms:false) also switch the card styling on with data-holiday; the CMS only gets the garland, snow and its button.
-export async function startXmas({cms=false,snow=true,accent,own=false,ribbon}={}){
+export async function startXmas({cms=false,snow=true,accent,own=false,ribbon,dark}={}){
  if(!cms)document.documentElement.dataset.holiday='xmas';
  for(let tries=0;tries<24&&!document.querySelector(HEADERS);tries++)await later(250);
- await dress(document,{snow,button:true,fixed:true,hats:!cms,box:!cms,scene:!cms,accent,own,ribbon});
+ await dress(document,{snow,button:true,fixed:true,hats:!cms,box:!cms,scene:!cms,accent,own,ribbon,dark});
  // the garland fades once the page scrolls, so it never covers the sticky category bar
  const fade=()=>document.documentElement.toggleAttribute('data-xm-scrolled',scrollY>30);
  addEventListener('scroll',fade,{passive:true});fade();
