@@ -7,7 +7,7 @@ export const MARTINI=Object.freeze({
  name:'Martini&K',phone:'355692034304',phoneLabel:'+355 69 20 34 304',email:'info@martini.al',address:'5040 Rruga Dardania Kashar, Tiranë',
  facebook:'https://www.facebook.com/MartiniK-102694901456834',instagram:'https://www.instagram.com/martinipack/',linkedin:'https://www.linkedin.com/company/martini-k-shpk/about/',
  since:'Est. 2007 · Tiranë',stamps:Object.freeze(['Organic','Biodegradable','Eco-friendly']),
- stats:Object.freeze([{to:300,suffix:'+',label:'klientë të kënaqur'},{to:100,suffix:'+',label:'produkte të ndryshme'},{to:2007,suffix:'',label:'që nga viti'}].map(Object.freeze)),
+ stats:Object.freeze([{to:1500,suffix:'+',label:'klientë të kënaqur'},{to:250,suffix:'+',label:'produkte të ndryshme'},{to:2007,suffix:'',label:'që nga viti'}].map(Object.freeze)),
  tagline:'Power of Nature',blurb:'Kompania #1 e paketimeve dhe produkteve një përdorimshe. Shpërndajmë produkte në të gjithë vendin që nga viti 2007.'
 });
 

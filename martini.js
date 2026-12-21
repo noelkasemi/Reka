@@ -40,7 +40,7 @@ const ICON={
  chat:'<path d="M4 5h16v11H9l-5 4z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',list:'<path d="M5 7h14M5 12h14M5 17h9"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>'
 };
 const markNode=()=>{const holder=element('span');holder.innerHTML=MARK_SVG;return holder.firstChild};
-const logo=()=>{const link=E('a','m-logo',markNode(),E('span','m-word','MARTINI',E('span','','&'),'K'));link.href='#';link.setAttribute('aria-label',MARTINI.name+', kreu');return link};
+const logo=()=>{const img=new Image(348,114);img.className='m-brand';img.alt=MARTINI.name;img.src=new URL('logo-martini-k.png',import.meta.url).href;const link=E('a','m-logo',img);link.href='#';link.setAttribute('aria-label',MARTINI.name+', kreu');return link};
 const tear=()=>{const holder=element('span');holder.innerHTML='<svg class="m-tear" viewBox="0 0 1200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30V14L40 8 80 17 120 9 160 15 200 6 240 14 280 8 320 17 360 10 400 16 440 7 480 14 520 9 560 17 600 8 640 15 680 11 720 17 760 8 800 14 840 7 880 16 920 10 960 17 1000 8 1040 14 1080 9 1120 16 1160 8 1200 13V30Z"/></svg>';return holder.firstChild};
 // The last two words of the title (the last one when it has fewer than three) are set in italic mint.
 function titleNode(text){
@@ -209,9 +209,10 @@ export async function startMartini(catalog){
 
  // Counters tick up once when they scroll into view (final values stay in place without motion).
  if(seen){
-  const counters=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){counters.unobserve(entry.target);countUp(entry.target)}},{threshold:.6});
-  const countUp=stat=>{
-   const out=stat.querySelector('b'),to=Number(stat.dataset.to),end=stat.dataset.suffix||'',t0=performance.now();
+  const counters=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){counters.unobserve(entry.target);countUp(entry.target)}},{threshold:.3});
+  const countUp=stat=>{if(stat.dataset.done)return;stat.dataset.done=1;   // never run twice
+
+   const out=stat.querySelector('b'),to=Number(stat.dataset.to)||0,end=stat.dataset.suffix||'',t0=performance.now();
    const step=now=>{const k=Math.min(1,(now-t0)/1300);out.textContent=Math.round(to*(1-(1-k)**3))+end;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
   };
   stats.querySelectorAll('.m-stat').forEach(stat=>{stat.querySelector('b').textContent='0'+(stat.dataset.suffix||'');counters.observe(stat)});
