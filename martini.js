@@ -85,6 +85,46 @@ export function createMartiniMock(stage,{theme,products,cards=products.slice(0,2
  );
 }
 
+// The CMS can override just the first few numbers. Keep the original wording for its editor.
+export function createMartiniStats(catalog){
+ const text=catalog.textSlots?.['stat-n']?.text,lines=typeof text==='string'?text.trim().split('\n'):[];
+ const motion=matchMedia('(prefers-reduced-motion: reduce)'),animate=!motion.matches&&'IntersectionObserver' in window;
+ const counters=[],stats=E('div','m-stats');
+ MARTINI.stats.forEach(({to,suffix,label},i)=>{
+  const original=to+suffix,final=lines[i]?.trim()||original,out=E('b','',final);
+  out.dataset.ptOrig=original;
+  stats.append(E('div','m-stat',out,E('span','',label)));
+  const number=final.match(/^(\d+)(\+?)$/);
+  if(animate&&number&&Number.isSafeInteger(Number(number[1]))){
+   counters.push({node:out.firstChild,to:Number(number[1]),suffix:number[2],final});
+   out.firstChild.nodeValue='0'+number[2];
+  }
+ });
+ if(!counters.length)return stats;
+
+ // The loader covers an already intersecting hero. Observe the row only after the fade.
+ RekaLoader.whenHidden(()=>{
+  const observer=new IntersectionObserver(entries=>{
+   if(!entries.at(-1).isIntersecting)return;
+   observer.disconnect();
+   let previous,elapsed=0;
+   const resetClock=()=>{previous=undefined};
+   document.addEventListener('visibilitychange',resetClock);
+   const step=now=>{
+    if(!document.hidden)elapsed+=now-(previous??now);
+    previous=now;
+    const k=motion.matches?1:Math.min(1,elapsed/1300);
+    for(const {node,to,suffix,final} of counters)node.nodeValue=k===1?final:Math.floor(to*(1-(1-k)**3))+suffix;
+    if(k<1)requestAnimationFrame(step);
+    else document.removeEventListener('visibilitychange',resetClock);
+   };
+   requestAnimationFrame(step);
+  },{threshold:.3});
+  observer.observe(stats);
+ });
+ return stats;
+}
+
 export async function startMartini(catalog){
  for(const link of [...document.querySelectorAll('link[rel=stylesheet]')])if(!/loader\.css/.test(link.getAttribute('href'))&&!link.hasAttribute('data-fonts'))link.remove();
  await martiniStyles();
@@ -121,7 +161,7 @@ export async function startMartini(catalog){
  picks.filter(product=>product.image).slice(0,3).forEach((product,i)=>{const image=new Image();image.alt='';image.width=800;image.height=600;image.src=imageURL(product.image);art.append(E('figure','m-fl '+'abc'[i],image))});
  if(!art.children.length)art.hidden=true;
  const cta=E('a','m-cta','Shfleto katalogun ',svg(ICON.down));cta.href='#katalogu';
- const stats=E('div','m-stats',...MARTINI.stats.map(stat=>{const box=E('div','m-stat',E('b','',stat.to+stat.suffix),E('span','',stat.label));box.dataset.to=stat.to;box.dataset.suffix=stat.suffix;return box}));
+ const stats=createMartiniStats(catalog);
  const spot=E('div','m-spot'),spotWrap=E('div','m-spot-wrap',E('p','m-eyebrow','Të përzgjedhura'),spot);
  spot.append(...picks.map((product,i)=>createMartiniCard(product,{index:i,selection:selectionOf(product),saved:list.includes(product.id),onOpen:item=>openSheet(item,picks),onSave:toggleSave})));
  if(!picks.length)spotWrap.hidden=true;
@@ -206,19 +246,6 @@ export async function startMartini(catalog){
  // The sticky header + chip bar height, so anchors and scrollIntoView land below them.
  const setStack=()=>document.documentElement.style.setProperty('--stack',bars()+'px');
  setStack();addEventListener('resize',setStack);if('ResizeObserver' in window){const watcher=new ResizeObserver(setStack);watcher.observe(bar);watcher.observe(top)}
-
- // Counters tick up once when they scroll into view (final values stay in place without motion).
- if(seen){
-  const counters=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){counters.unobserve(entry.target);countUp(entry.target)}},{threshold:.3});
-  const countUp=stat=>{if(stat.dataset.done)return;stat.dataset.done=1;   // never run twice
-
-   const out=stat.querySelector('b'),to=Number(stat.dataset.to)||0,end=stat.dataset.suffix||'',t0=performance.now();
-   const step=now=>{const k=Math.min(1,(now-t0)/1300);out.textContent=Math.round(to*(1-(1-k)**3))+end;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
-  };
-  stats.querySelectorAll('.m-stat').forEach(stat=>{stat.querySelector('b').textContent='0'+(stat.dataset.suffix||'');counters.observe(stat)});
-  setTimeout(()=>stats.querySelectorAll('.m-stat').forEach(stat=>{const out=stat.querySelector('b');if(out.textContent==='0'+(stat.dataset.suffix||''))out.textContent=stat.dataset.to+(stat.dataset.suffix||'')}),6000);   // safety net if one never scrolled into view
- }
-
 
  /* ---------- dialogs: product sheet and the list drawer ---------- */
  const openers=new Map();

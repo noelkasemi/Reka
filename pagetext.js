@@ -122,6 +122,7 @@ function setText(element,text){
 }
 function strings(doc,design,slots){
  for(const [key,part] of Object.entries(slots)){
+  if(key==='stat-n')continue;   // createMartiniStats uses these lines as targets. Reapplying them would overwrite the count.
   const slot=BY.get(key);if(!part.text||!slot.sel[design])continue;
   const lines=slot.list?part.text.split('\n'):[part.text];
   find(doc,slot.sel[design]).forEach((element,index)=>{
