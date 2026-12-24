@@ -3,8 +3,9 @@
 import {element,imageURL,sharedSlug} from './theme.js';
 import {applyLook,liveLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {qtyStepper,categoryNames,cleanSize,codeLine,noteOf,initialSelection,listLine,lockOrder,orderDetail,orderURL,preloadPhotos,priceBlock,priceSync,saleBadge,soldOutLabel,syncOptions,thumbStrip} from './card.js';
-import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,propertyText,orderParts,descriptionFor,hasRuleText,allCodes,choiceParams,isSoldOut,byStock} from './properties.js';
+import {propertiesOf,selectedOf,pickOption,photoOf,restoreSelection,orderParts,descriptionFor,hasRuleText,choiceParams,isSoldOut,byStock} from './properties.js';
 import {BRANDS,profileOf,documentTitle,generalURL,listURL,logoMarkup,pageLink,linkedProductId,linkedChoice} from './brand.js';
+import {findProducts} from './search.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {markedProducts} from './links.js';
 import {playLink} from './linkfx.js';
@@ -20,7 +21,6 @@ export const GALLERY_TEXTS={
  bars:{title:'Pajisje profesionale për barin tuaj',intro:'Mjete për bar, koktejle dhe servirje. Zgjidhni produktin dhe porositni direkt në WhatsApp.'}
 };
 const HEX=/^#[0-9a-f]{6}$/i;
-const norm=value=>String(value||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const skinOf=mode=>mode==='bars'?'bars':'restaurant';
 // First restaurant defaults (before the contrast fix) that were saved into catalogs without being chosen by hand: treated as unset.
 const OLD_DEFAULTS={gAccent:'#a9701f',gMuted:'#6c6a5e'};
@@ -176,8 +176,8 @@ export async function startGallery(catalog,mode){
  /* ---------- rendering ---------- */
  const reveal='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('in');reveal.unobserve(entry.target)}},{rootMargin:'0px 0px -5% 0px'}):null;
  function render(){
-  const q=norm(query.trim());
-  shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+allCodes(product).join(' ')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(q));
+  const q=query.trim();
+  shown=findProducts(products,{query,category});
   const grouped=!category&&!q,groups=new Map();
   if(grouped)for(const name of names)groups.set(name,[]);for(const product of shown){const key=grouped?product.category:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(product)}for(const [key,items] of groups)if(!items.length)groups.delete(key);
   host.replaceChildren();let index=0;
