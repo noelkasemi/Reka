@@ -6,6 +6,7 @@
 // carries [{id, products}] (publicLinks): names are for the owner and stay in the draft.
 export const LINK_LIMITS=Object.freeze({links:100,name:60,code:40,products:200});
 const CODE=/^[a-z0-9-]{1,40}$/,BAD='Share links are not valid.';
+import {matching} from './search.js';
 const fold=text=>String(text).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const plain=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const listOf=links=>Array.isArray(links)?links:[];
@@ -74,11 +75,11 @@ export function upsertLink(links,{id,name,products},existingIds){
 }
 export const removeLink=(links,id)=>listOf(links).filter(link=>link.id!==id);
 
-// The products the picker offers (hidden ones too), highest priority first; every word of the search must be in the name or category, accents ignored.
+// The products the picker offers (hidden ones too), highest priority first; the search (search.js) looks at the name, category and codes only,
+// so "Select all" never picks a product because of a word in its description.
 export function pickable(products,{query='',category=''}={}){
- const words=fold(query).trim().split(/\s+/).filter(Boolean);
- return products.filter(product=>(!category||product.category===category)&&words.every(word=>fold(product.name+' '+product.category).includes(word)))
-  .sort((a,b)=>(b.priority||0)-(a.priority||0));
+ const slim=products.filter(product=>!category||product.category===category).map(product=>({name:product.name,category:product.category,code:product.code,codes:product.codes,properties:product.properties,product}));
+ return matching(slim,query).map(row=>row.product).sort((a,b)=>(b.priority||0)-(a.priority||0));
 }
 
 // Where to scroll so the chosen cards sit in the middle of the visible area. rects: {top,bottom} of each card in page coordinates; offset: height of the sticky bars.
