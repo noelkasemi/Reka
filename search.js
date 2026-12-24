@@ -37,7 +37,7 @@ shishe,bocë,boce,botilje,bottle,bottles,bottiglia
 pipa,pipë,pipëz,kashtë,straw,straws,cannuccia
 doreza,dorëza,dorashka,gloves,glove,guanti
 dorezë,dorez,handle,manico
-pecetë,peceta,peceto,shami,salvietë,faculeta,napkin,napkins,serviette,tovagliolo
+pecetë,peceta,peceto,shami,salvietë,faculeta,fasoleta,facoleta,fazzoletto,napkin,napkins,serviette,tovagliolo
 letër,letra,karta,paper,carta
 letër higjienike,letër tualeti,toilet paper,carta igienica
 tualet,toilet,wc,banjo,banjë,bathroom,nevojtore
@@ -202,7 +202,7 @@ transparent,transparente,tejdukshëm,clear,trasparente
 const FILLER=new Set('me pa per dhe te nje e i se ne nga a an the for with of and or to di da con il la lo per'.split(' '));
 // Irregular endings that the stemmer cannot undo.
 const IRREGULAR={knives:'knife',leaves:'leaf',shelves:'shelf'};
-const ENDINGS=['ave','eve','ve','ja','je','te','it','in','un','at','et','en','n','t','s','a','e','i','u'];
+const ENDINGS=['ave','eve','ren','ve','ja','je','te','it','in','un','at','et','en','n','t','s','a','e','i','u'];
 // One form for the Albanian endings (gotë, gota, gotat, gotën → got; letër, letra → letr) and the English plural.
 export function stem(word){
  let out=IRREGULAR[word]||word;
@@ -272,7 +272,7 @@ function meanings(text){
   if(!found.size)take(byKey.get(only.s),2);
   if(!found.size&&only.w.length>=4)for(const [key,groups] of byKey)if(key.startsWith(only.w))take(groups,2);   // still typing "knif"
   if(!found.size)take(bySound.get(only.p),1);
-  if(!found.size&&slack(only.w))for(const [key,groups] of byKey)if(!key.includes(' ')&&typo(only.w,key))take(groups,0);
+  if(!found.size&&slack(only.w))for(const [key,groups] of byKey)if(!key.includes(' ')&&key[0]===only.w[0]&&typo(only.w,key))take(groups,0);
  }else take(bySound.get(parts.map(word).map(part=>part.p).join(' ')),1);
  return found;
 }
@@ -367,7 +367,9 @@ export function rankProducts(products,query,{partial=true}={}){
  }
  const most=Math.max(0,...rows.map(row=>row.matched));
  if(!most||(!partial&&most<asked.length))return [];
- return rows.filter(row=>row.matched===most).sort((a,b)=>b.score-a.score||b.lead-a.lead||a.at-b.at).map(({product,score,lead})=>({product,score,lead}));
+ // A near miss has to share a real word: a lone number or one or two letters ("1 …", "… b") says nothing about the product.
+ const real=row=>row.hits.some((found,i)=>found&&(asked[i].size||!/^(\d+(\.\d+)?|.{1,2})$/.test(asked[i].text)));
+ return rows.filter(row=>row.matched===most&&(most===asked.length||real(row))).sort((a,b)=>b.score-a.score||b.lead-a.lead||a.at-b.at).map(({product,score,lead})=>({product,score,lead}));
 }
 
 // What a page shows for its search box and category button. A search that finds nothing inside the chosen category looks through the whole catalogue.
