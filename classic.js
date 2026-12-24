@@ -1,7 +1,8 @@
 import {applyTheme,element,loadCatalog,imageURL,sharedSlug} from './theme.js';
 import {applyLook,liveLook,currentLook,lookFor,modeButton,saveChoice,MODE_KEY} from './mode.js';
 import {qtyStepper,buildOptions,cardStyleName,categoryNames,codeLine,createCard,initialSelection,listLine,lockOrder,noteOf,orderURL,preloadPhotos,priceSync,thumbStrip,HEART_ICON} from './card.js';
-import {photoOf,propertyText,descriptionFor,hasRuleText,allCodes,choiceParams,restoreSelection,isSoldOut,byStock} from './properties.js';
+import {photoOf,descriptionFor,hasRuleText,choiceParams,restoreSelection,isSoldOut,byStock} from './properties.js';
+import {findProducts} from './search.js';
 import {itemOf,orderItemOf,productEvent,track,trackLink,trackSearch} from './track.js';
 import {BRANDS,profileOf,documentTitle,heroOf,generalURL,listURL,logoMarkup,pageLink,linkedProductId,linkedChoice} from './brand.js';
 import {customCardOf} from './customcard.js';
@@ -14,7 +15,6 @@ import {createSidebar,jumpTarget,labelsOf,scrollToBlock} from './sidebar.js';
 export async function startClassic(preloaded,mode){
 
 const $=selector=>document.querySelector(selector);
-const norm=value=>String(value||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 let products=[],category='',style='slate',order=[],brand=BRANDS.reka,custom=null;
 const selections=new Map(),nodes=new Map();
 // The saved list ("Lista ime") of the phone sidebar: the same browser storage and format as Galeri's, so a list carries over between designs.
@@ -43,8 +43,8 @@ function cardFor(product,eager=false){
 }
 
 function render(){
- const query=norm(search.value.trim());
- const shown=products.filter(product=>(!category||category===product.category)&&norm(product.name+' '+allCodes(product).join(' ')+' '+product.description+' '+product.category+' '+product.variants.join(' ')+' '+propertyText(product)+' '+noteOf(product)).includes(query));
+ const query=search.value.trim();
+ const shown=findProducts(products,{query:search.value,category});
  const grouped=!category&&!query,groups=new Map();
  if(grouped)for(const name of order)groups.set(name,[]);for(const product of shown){const key=grouped?product.category:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(product)}for(const [key,items] of groups)if(!items.length)groups.delete(key);
  host.replaceChildren();nodes.clear();

@@ -3,6 +3,7 @@
 import {contrast,luminance,fit,lighten} from './mode.js';
 import {BRANDS,MARTINI,waHref as brandWaHref,orderURL as brandOrderURL,listURL as brandListURL,generalURL as brandGeneralURL,pageLink} from './brand.js';
 import {isSoldOut,byStock,cleanQty,qtyText,cleanSize,orderParts,propertyText,allCodes,codeFor,orderVars,choiceParams} from './properties.js';
+import {findProducts} from './search.js';
 
 // The fixed details and the message wording live in brand.js (shared with the other designs and the CMS); this file re-exports what the Martini design uses.
 export {MARTINI};
@@ -50,12 +51,9 @@ export function martiniTokens(theme){
 // What the hero shows: featured products first, never one that is out of stock (unless nothing else is left).
 export const spotlightOf=(products,n=5)=>{const open=products.filter(product=>!isSoldOut(product)),pool=open.length?open:products;return [...pool.filter(product=>product.featured),...pool.filter(product=>!product.featured)].slice(0,n)};
 export const fold=text=>String(text??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
-const haystack=product=>fold([product.name,...allCodes(product),product.category,product.description,product.note,...(product.variants||[]),...(product.colors||[]),propertyText(product)].filter(Boolean).join(' '));
-// Visible products in the category whose text contains every word of the query (plain substring, never a RegExp); highest priority first, otherwise catalogue order.
+// Visible products that answer the query (search.js): best matches first, out of stock last, then highest priority, otherwise catalogue order.
 export function searchProducts(products,{query,category}){
- const words=fold(query).split(/\s+/).filter(Boolean);
- return products.map((product,index)=>[product,index]).filter(([product])=>product.visible!==false&&(!category||product.category===category)&&words.every(word=>haystack(product).includes(word)))
-  .sort((x,y)=>byStock(x[0],y[0])||x[1]-y[1]).map(([product])=>product);
+ return findProducts(products.filter(product=>product.visible!==false).sort(byStock),{query,category});
 }
 // Same rule as card.js: the catalogue's own category order first (skipping categories without a product), then the rest in product order.
 export const categoryNames=(catalog,products)=>{const present=new Set(products.map(product=>product.category)),listed=[...new Set((catalog?.categories||[]).filter(name=>present.has(name)))];return [...listed,...[...present].filter(name=>!listed.includes(name))]};
